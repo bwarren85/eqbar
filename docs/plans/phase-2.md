@@ -154,3 +154,13 @@ pre-commit checks once the target builds.
 - Idle CPU is 0.0% with the panel closed, measured as in Phase 0. That uses cumulative CPU time,
   with EQ Off on the active device.
 - Leftover from Phase 1: switching to a second device, and unplugging the active one.
+
+## Spike results (2026-12-20, macOS 27.3)
+
+- **No Dock icon, panel opens and closes like a menu extra:** pass.
+- **`@Environment(\.dismiss)` inside the `.window` MenuBarExtra closes the panel:** pass.
+- **`openWindow(id:)` + `NSApp.activate()` alone:** the editor comes to the front, but the panel
+  stays open until the next click. Adding `dismiss()` closes it. **Edit bands…** uses all three.
+- **`.opacity()` on the MenuBarExtra label:** ignored. **`.foregroundStyle(.tertiary)`:** only
+  changes the symbol's size. **A template `NSImage` with the alpha baked in:** dims properly.
+- **Decision:** keep MenuBarExtra. The `NSStatusItem` fallback isn't needed.
