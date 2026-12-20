@@ -24,6 +24,23 @@ cargo test
 ./scripts/build-core.sh     # libeqcore.a + Swift bindings in app/EQBar/Generated/
 ```
 
+The app builds with `xcodebuild -project "app/EQ Bar.xcodeproj" -scheme "EQ Bar"
+-derivedDataPath build/DerivedData test`, which also runs the Swift tests.
+
+## Installing
+
+```sh
+./scripts/install.sh
+```
+
+This builds the Release app and installs it as `/Applications/EQ Bar.app`, quitting a running
+copy first. Signing uses the team in `app/EQ Bar.xcodeproj`. Change it to your own Personal Team
+in Xcode (Signing & Capabilities). The first time EQ turns on, macOS asks for System Audio
+Recording. Turn on **Open at Login** from the menu bar panel.
+
+To uninstall, quit EQ Bar, turn off Open at Login first, and move the app to the Bin. Profiles
+live in `~/Library/Application Support/local.brad.eqbar/`.
+
 ## Command-line tool
 
 ```sh
