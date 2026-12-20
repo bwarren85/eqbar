@@ -1,4 +1,7 @@
-use crate::state::{Band, Curve, FilterKind, MAX_BANDS, MAX_GAIN_DB};
+//! AutoEq / Equalizer APO `ParametricEQ.txt` import. Ported from upstream's src/import.rs.
+
+use super::model::{Band, BandKind, DeviceProfile};
+use crate::state::{MAX_BANDS, MAX_GAIN_DB};
 use std::io::Read;
 use std::path::Path;
 
@@ -7,22 +10,23 @@ use std::path::Path;
 /// read into memory.
 const MAX_FILE_BYTES: u64 = 1 << 20;
 
-/// A curve read from an Equalizer APO configuration, the format AutoEq publishes its
-/// headphone corrections in (`ParametricEQ.txt`).
+/// Bands and preamp read from an Equalizer APO configuration, the format AutoEq publishes its
+/// headphone corrections in (`ParametricEQ.txt`). The profile comes back enabled; the caller
+/// decides whether to keep the device's own on/off state.
 #[derive(Debug, PartialEq)]
 pub struct Imported {
-    pub curve: Curve,
+    pub profile: DeviceProfile,
     /// Filters left out: types this equalizer does not have, or more than it has room for.
     pub skipped: usize,
 }
 
-fn kind(name: &str) -> Option<FilterKind> {
+fn kind(name: &str) -> Option<BandKind> {
     match name.to_ascii_uppercase().as_str() {
-        "PK" | "PEQ" => Some(FilterKind::Peak),
-        "LS" | "LSC" | "LSQ" => Some(FilterKind::LowShelf),
-        "HS" | "HSC" | "HSQ" => Some(FilterKind::HighShelf),
-        "LP" | "LPQ" => Some(FilterKind::LowPass),
-        "HP" | "HPQ" => Some(FilterKind::HighPass),
+        "PK" | "PEQ" => Some(BandKind::Peak),
+        "LS" | "LSC" | "LSQ" => Some(BandKind::LowShelf),
+        "HS" | "HSC" | "HSQ" => Some(BandKind::HighShelf),
+        "LP" | "LPQ" => Some(BandKind::LowPass),
+        "HP" | "HPQ" => Some(BandKind::HighPass),
         _ => None,
     }
 }
@@ -51,20 +55,22 @@ fn bandwidth_q(tokens: &[&str]) -> Option<f32> {
 
 /// Parses `ON PK Fc 105 Hz Gain 5.5 dB Q 0.70`, the part of a filter line after the colon.
 fn filter(tokens: &[&str]) -> Option<Band> {
-    let mut band = Band::new(kind(tokens.get(1)?)?, value(tokens, "Fc")?);
-    band.enabled = tokens[0].eq_ignore_ascii_case("ON");
-    if band.kind.has_gain() {
-        band.gain_db = value(tokens, "Gain")?;
-    }
-    if let Some(q) = value(tokens, "Q").or_else(|| bandwidth_q(tokens)) {
-        band.q = q;
-    }
-    band.clamp();
-    Some(band)
+    let kind = kind(tokens.get(1)?)?;
+    let gain = if kind.has_gain() { value(tokens, "Gain")? } else { 0.0 };
+    let band = Band {
+        kind,
+        freq: value(tokens, "Fc")?,
+        gain,
+        q: value(tokens, "Q")
+            .or_else(|| bandwidth_q(tokens))
+            .unwrap_or(std::f32::consts::FRAC_1_SQRT_2),
+        enabled: tokens[0].eq_ignore_ascii_case("ON"),
+    };
+    Some(band.clamped())
 }
 
 pub fn parse(text: &str) -> Result<Imported, String> {
-    let mut curve = Curve::default();
+    let mut profile = DeviceProfile { enabled: true, ..DeviceProfile::default() };
     let mut skipped = 0;
     let mut recognized = false;
     for line in text.lines() {
@@ -76,20 +82,20 @@ pub fn parse(text: &str) -> Result<Imported, String> {
         if head == "preamp" {
             // Equalizer APO applies each preamp in turn, so they add up.
             if let Some(db) = tokens.first().and_then(|t| number(t)) {
-                curve.preamp_db += db;
+                profile.preamp_db += db;
                 recognized = true;
             }
         } else if head.starts_with("filter") {
             match filter(&tokens) {
-                Some(band) if curve.bands.len() < MAX_BANDS => curve.bands.push(band),
+                Some(band) if profile.bands.len() < MAX_BANDS => profile.bands.push(band),
                 _ => skipped += 1,
             }
             recognized = true;
         }
     }
-    curve.preamp_db = curve.preamp_db.clamp(-MAX_GAIN_DB, MAX_GAIN_DB);
+    profile.preamp_db = profile.preamp_db.clamp(-MAX_GAIN_DB, MAX_GAIN_DB);
     if recognized {
-        Ok(Imported { curve, skipped })
+        Ok(Imported { profile, skipped })
     } else {
         Err("No Equalizer APO filters found in that file".into())
     }
@@ -111,8 +117,8 @@ fn decode(bytes: &[u8]) -> String {
     }
 }
 
-/// Reads a configuration file. Returns a preset name taken from the file name with it.
-pub fn read(path: &Path) -> Result<(String, Imported), String> {
+/// Reads a configuration file.
+pub fn read(path: &Path) -> Result<Imported, String> {
     let error = |error: std::io::Error| format!("Could not read file: {error}");
     let too_large = || Err("That file is too large to be an equalizer configuration".into());
     // A pipe or device would block or never end, and a big file is not a configuration.
@@ -131,11 +137,7 @@ pub fn read(path: &Path) -> Result<(String, Imported), String> {
     if bytes.len() as u64 > MAX_FILE_BYTES {
         return too_large();
     }
-    let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("Imported");
-    // AutoEq names its files "Sennheiser HD 650 ParametricEQ.txt".
-    let name = stem.strip_suffix("ParametricEQ").unwrap_or(stem).trim();
-    let name = if name.is_empty() { "Imported" } else { name };
-    Ok((name.to_owned(), parse(&decode(&bytes))?))
+    parse(&decode(&bytes))
 }
 
 #[cfg(test)]
@@ -154,12 +156,12 @@ Filter 4: ON HSC Fc 10000 Hz Gain -3.0 dB Q 0.70
     fn reads_an_autoeq_file() {
         let imported = parse(AUTOEQ).unwrap();
         assert_eq!(imported.skipped, 0);
-        assert_eq!(imported.curve.preamp_db, -6.2);
-        let bands = &imported.curve.bands;
+        assert_eq!(imported.profile.preamp_db, -6.2);
+        let bands = &imported.profile.bands;
         assert_eq!(bands.len(), 4);
-        assert_eq!(bands[0].kind, FilterKind::LowShelf);
-        assert_eq!((bands[1].freq, bands[1].gain_db, bands[1].q), (180.0, -2.3, 1.2));
-        assert_eq!(bands[3].kind, FilterKind::HighShelf);
+        assert_eq!(bands[0].kind, BandKind::LowShelf);
+        assert_eq!((bands[1].freq, bands[1].gain, bands[1].q), (180.0, -2.3, 1.2));
+        assert_eq!(bands[3].kind, BandKind::HighShelf);
         assert!(bands.iter().all(|b| b.enabled));
     }
 
@@ -171,12 +173,12 @@ Filter 4: ON HSC Fc 10000 Hz Gain -3.0 dB Q 0.70
              filter: on lpq fc 18000 hz q 0.5\r\n",
         )
         .unwrap();
-        let bands = &imported.curve.bands;
+        let bands = &imported.profile.bands;
         assert!(!bands[0].enabled);
-        assert_eq!(bands[1].kind, FilterKind::HighPass);
+        assert_eq!(bands[1].kind, BandKind::HighPass);
         assert_eq!(bands[1].q, std::f32::consts::FRAC_1_SQRT_2);
-        assert_eq!((bands[2].kind, bands[2].q), (FilterKind::LowPass, 0.5));
-        assert_eq!(imported.curve.preamp_db, 0.0);
+        assert_eq!((bands[2].kind, bands[2].q), (BandKind::LowPass, 0.5));
+        assert_eq!(imported.profile.preamp_db, 0.0);
     }
 
     #[test]
@@ -186,7 +188,7 @@ Filter 4: ON HSC Fc 10000 Hz Gain -3.0 dB Q 0.70
             text.push_str("Filter: ON PK Fc 1000 Hz Gain 1 dB Q 1\n");
         }
         let imported = parse(&text).unwrap();
-        assert_eq!(imported.curve.bands.len(), MAX_BANDS);
+        assert_eq!(imported.profile.bands.len(), MAX_BANDS);
         // The notch, the peak with no gain, and the two that did not fit.
         assert_eq!(imported.skipped, 4);
     }
@@ -194,19 +196,19 @@ Filter 4: ON HSC Fc 10000 Hz Gain -3.0 dB Q 0.70
     #[test]
     fn clamps_values_out_of_range() {
         let imported = parse("Preamp: -90 dB\nFilter 1: ON PK Fc 5 Hz Gain 40 dB Q 100\n").unwrap();
-        assert_eq!(imported.curve.preamp_db, -MAX_GAIN_DB);
-        let band = imported.curve.bands[0];
-        assert_eq!((band.freq, band.gain_db, band.q), (20.0, MAX_GAIN_DB, 18.0));
+        assert_eq!(imported.profile.preamp_db, -MAX_GAIN_DB);
+        let band = imported.profile.bands[0];
+        assert_eq!((band.freq, band.gain, band.q), (20.0, MAX_GAIN_DB, 18.0));
     }
 
     #[test]
-    fn names_the_preset_after_the_file() {
-        let path = std::env::temp_dir().join("eq-test Sennheiser HD 650 ParametricEQ.txt");
+    fn reads_a_file() {
+        let path = std::env::temp_dir().join(format!("eqbar-test-{} ParametricEQ.txt", std::process::id()));
         std::fs::write(&path, AUTOEQ).unwrap();
-        let (name, imported) = read(&path).unwrap();
+        let imported = read(&path).unwrap();
         std::fs::remove_file(&path).unwrap();
-        assert_eq!(name, "eq-test Sennheiser HD 650");
-        assert_eq!(imported.curve.bands.len(), 4);
+        assert_eq!(imported.profile.bands.len(), 4);
+        assert!(imported.profile.enabled);
         assert!(read(&path).is_err());
     }
 
@@ -220,7 +222,7 @@ Filter 4: ON HSC Fc 10000 Hz Gain -3.0 dB Q 0.70
     fn a_preamp_that_is_not_a_number_is_left_out() {
         for text in ["Preamp: nan dB\n", "Preamp: NaN dB\n", "Preamp: inf dB\n", "Preamp: -infinity dB\n"] {
             let imported = parse(&format!("{text}Filter 1: ON PK Fc 1000 Hz Gain 3 dB Q 1\n")).unwrap();
-            assert_eq!(imported.curve.preamp_db, 0.0, "{text}");
+            assert_eq!(imported.profile.preamp_db, 0.0, "{text}");
         }
     }
 
@@ -229,7 +231,7 @@ Filter 4: ON HSC Fc 10000 Hz Gain -3.0 dB Q 0.70
         let mut bom = "\u{feff}".to_owned();
         bom.push_str(AUTOEQ);
         assert_eq!(decode(bom.as_bytes()), AUTOEQ);
-        assert_eq!(parse(&decode(bom.as_bytes())).unwrap().curve.preamp_db, -6.2);
+        assert_eq!(parse(&decode(bom.as_bytes())).unwrap().profile.preamp_db, -6.2);
 
         let le: Vec<u8> = [0xff, 0xfe].into_iter().chain(AUTOEQ.encode_utf16().flat_map(u16::to_le_bytes)).collect();
         let be: Vec<u8> = [0xfe, 0xff].into_iter().chain(AUTOEQ.encode_utf16().flat_map(u16::to_be_bytes)).collect();
@@ -247,8 +249,8 @@ Filter 4: ON HSC Fc 10000 Hz Gain -3.0 dB Q 0.70
              Filter 2: ON PK Fc 2000 Hz Gain 3 dB Q 2 BW Oct 1\n",
         )
         .unwrap();
-        assert_eq!(imported.curve.preamp_db, -5.5);
-        let bands = &imported.curve.bands;
+        assert_eq!(imported.profile.preamp_db, -5.5);
+        let bands = &imported.profile.bands;
         assert!((bands[0].q - std::f32::consts::SQRT_2).abs() < 1e-4, "{}", bands[0].q);
         // Q wins when a line gives both.
         assert_eq!(bands[1].q, 2.0);
@@ -256,7 +258,7 @@ Filter 4: ON HSC Fc 10000 Hz Gain -3.0 dB Q 0.70
 
     #[test]
     fn refuses_files_too_large_to_be_a_configuration() {
-        let path = std::env::temp_dir().join("eq-test-large.txt");
+        let path = std::env::temp_dir().join(format!("eqbar-test-large-{}.txt", std::process::id()));
         std::fs::write(&path, vec![b'#'; MAX_FILE_BYTES as usize + 1]).unwrap();
         let result = read(&path);
         std::fs::remove_file(&path).unwrap();
