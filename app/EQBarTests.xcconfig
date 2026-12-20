@@ -1,0 +1,4 @@
+// Build settings for the unit tests. They compile against the app module, which imports the
+// Rust core's eqcoreFFI module, so they need its module map too.
+SWIFT_INCLUDE_PATHS = $(SRCROOT)/EQBar/Generated
+SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated

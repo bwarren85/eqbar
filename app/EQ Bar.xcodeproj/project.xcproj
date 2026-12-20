@@ -14,6 +14,7 @@
     { "kind": "folder", "path": "EQBar", "target-membership": [ "EQ Bar" ] },
     { "kind": "folder", "path": "EQBarTests", "target-membership": [ "EQ BarTests" ] },
     { "path": "EQBar.xcconfig" },
+    { "path": "EQBarTests.xcconfig" },
     {
       "kind": "group",
       "name": "Products",
@@ -75,6 +76,10 @@
       "product": "Products/EQ BarTests.xctest",
       "product-type": "bundle.unit-test",
       "test-host-target": "EQ Bar",
+      "specialized-configurations": [
+        { "name": "Debug", "file": "EQBarTests.xcconfig" },
+        { "name": "Release", "file": "EQBarTests.xcconfig" },
+      ],
       "dependencies": [
         "EQ Bar",
       ],
