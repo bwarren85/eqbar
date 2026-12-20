@@ -41,3 +41,17 @@ Goal (PLAN §3 editor, §4 Phase 3): sidebar, interactive curve, band table, pre
 ## Checkpoint
 - Build an A2+ profile by typing alone, then again by dragging alone. Undo works across both. Closing the editor brings memory back near idle.
 - Carried over: Set Up EQ… on a new device, switching devices, and unplugging the active device.
+
+## Checkpoint results (2026-12-20, MacBook built-in speakers)
+
+- PASS: editor opens on the active device; a profile built by typing alone (loose input,
+  arrow and Shift-arrow nudges while a field is being edited) and again by dragging alone
+  (double-click to add, drag handles, scroll/pinch for Q); undo/redo across both, one step per
+  drag; Auto preamp; title-bar and panel switches agree; Rename.
+- Memory: opening and closing the editor three times added ≈0.5 MB (docs/PERF.md). The
+  Phase 2 idle figure was measured with EQ off; the fair comparison is the figure before
+  opening the editor.
+- Fixed at the checkpoint: arrow keys in a field being edited, numeric column alignment,
+  band curves drawn as filled areas, the title-bar switch's size and glass bubble.
+- NOT TESTED (no second device to hand): Copy EQ to, Forget Device, Set Up EQ… on a new
+  device, device switching, unplugging the active device. Carried to Phase 4.
