@@ -40,6 +40,22 @@ impl std::fmt::Display for ImportError {
 
 impl std::error::Error for ImportError {}
 
+/// An imported AutoEq profile, and how many of its filters didn't fit: types this equalizer
+/// doesn't have, or more than 16.
+#[derive(Debug, PartialEq, uniffi::Record)]
+pub struct ImportedProfile {
+    pub profile: DeviceProfile,
+    pub skipped: u32,
+}
+
+/// Bands and preamp from an AutoEq / Equalizer APO `ParametricEQ.txt`. The profile's `enabled`
+/// flag means nothing here: an import never turns EQ on or off.
+#[uniffi::export]
+pub fn parse_autoeq(text: String) -> Result<ImportedProfile, ImportError> {
+    let imported = autoeq::parse(&text).map_err(|message| ImportError::Invalid { message })?;
+    Ok(ImportedProfile { profile: imported.profile, skipped: imported.skipped.try_into().unwrap_or(u32::MAX) })
+}
+
 /// Implemented in Swift. Called on a Rust thread: hop to the main actor before touching UI
 /// state, and do nothing else there.
 #[uniffi::export(foreign)]
@@ -113,11 +129,6 @@ impl Core {
         adapter::response_db(&profile, sample_rate, points)
     }
 
-    /// Bands and preamp from an AutoEq / Equalizer APO `ParametricEQ.txt`.
-    pub fn parse_autoeq(&self, text: String) -> Result<DeviceProfile, ImportError> {
-        autoeq::parse(&text).map(|imported| imported.profile).map_err(|message| ImportError::Invalid { message })
-    }
-
     /// Peaks since the last call, and whether the output clipped.
     pub fn meters(&self) -> Meters {
         self.control.meters()
@@ -143,4 +154,27 @@ impl Core {
 #[uniffi::export]
 pub fn limits() -> Limits {
     Limits::UPSTREAM
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn import_reports_skipped_filters() {
+        let text = "Preamp: -6.1 dB\n\
+            Filter 1: ON LSC Fc 105 Hz Gain 4.5 dB Q 0.70\n\
+            Filter 2: ON PK Fc 2800 Hz Gain -2.0 dB Q 1.4\n\
+            Filter 3: ON BP Fc 1000 Hz Gain 1.0 dB Q 1.0\n";
+        let imported = parse_autoeq(text.into()).unwrap();
+        assert_eq!(imported.skipped, 1);
+        assert_eq!(imported.profile.preamp_db, -6.1);
+        assert_eq!(imported.profile.bands.len(), 2);
+        assert_eq!(imported.profile.bands[0].freq, 105.0);
+    }
+
+    #[test]
+    fn import_rejects_text_with_no_filters() {
+        assert!(matches!(parse_autoeq("hello".into()), Err(ImportError::Invalid { .. })));
+    }
 }
