@@ -80,3 +80,6 @@ Goal (PLAN §4 Phase 5): survive the soak tests, settle the idle-CPU question wi
   Retested: PASS.
 - Unplugging the Audioengines mid-playback: output fell back to the MacBook speakers with no
   EQ (not set up), as expected. PASS.
+- Plugging the Audioengines back in mid-playback: EQ came back with the output. PASS.
+- 20 rapid output switches: audio played where it could during the switching, and it settled
+  on the last device picked with the right EQ state. PASS.
