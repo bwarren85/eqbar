@@ -1,7 +1,10 @@
 pub mod adapter;
 pub mod autoeq;
+pub mod control;
 pub mod hw;
 pub mod listeners;
+pub mod lock;
 pub mod model;
+pub mod reconcile;
 pub mod status;
 pub mod store;

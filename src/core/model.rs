@@ -36,6 +36,60 @@ pub struct DeviceProfile {
     pub bands: Vec<Band>,
 }
 
+/// What the engine is doing for the current output.
+#[derive(Clone, Debug, PartialEq)]
+pub enum EngineStatus {
+    /// No EQ: the output's profile is off or missing, or there is no output.
+    Off,
+    Running,
+    /// EQ can't process this output, such as encoded passthrough on HDMI.
+    Unsupported { reason: String },
+    /// The engine has waited a while without hearing any audio, which usually means the
+    /// System Audio Recording permission hasn't been given.
+    NoAudioYet,
+    Failed { message: String },
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct DeviceInfo {
+    pub uid: String,
+    pub name: String,
+    pub transport: String,
+    pub connected: bool,
+    /// The nominal rate in Hz, or 0 when it isn't known (a disconnected device).
+    pub sample_rate: f64,
+    /// Has a profile with bands or EQ turned on, so it isn't "Not set up".
+    pub configured: bool,
+    pub enabled: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Snapshot {
+    /// Connected devices first, then the rest, each group by name.
+    pub devices: Vec<DeviceInfo>,
+    /// The default output device.
+    pub active_uid: Option<String>,
+    pub status: EngineStatus,
+    pub limiter: bool,
+    /// A one-line problem for the panel, such as an unreadable profiles.json.
+    pub notice: Option<String>,
+}
+
+impl Default for Snapshot {
+    fn default() -> Self {
+        Snapshot { devices: Vec::new(), active_uid: None, status: EngineStatus::Off, limiter: true, notice: None }
+    }
+}
+
+/// Linear peak levels since the last read.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Meters {
+    pub input: f32,
+    pub output: f32,
+    /// The output reached full scale, so it clipped.
+    pub clipped: bool,
+}
+
 /// `value` clamped into `min..=max`, or `fallback` if it is not a number at all.
 fn clamp_finite(value: f32, min: f32, max: f32, fallback: f32) -> f32 {
     if value.is_finite() { value.clamp(min, max) } else { fallback }
