@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://dylenq.github.io/macos-parametric-eq/sitemap.xml
