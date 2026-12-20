@@ -3,7 +3,7 @@
 use crate::state::{MAX_BANDS, MAX_FREQ, MAX_GAIN_DB, MAX_Q, MIN_FREQ, MIN_Q};
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, uniffi::Enum)]
 #[serde(rename_all = "snake_case")]
 pub enum BandKind {
     Peak,
@@ -20,7 +20,7 @@ impl BandKind {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, uniffi::Record)]
 pub struct Band {
     pub kind: BandKind,
     pub freq: f32,
@@ -29,7 +29,8 @@ pub struct Band {
     pub enabled: bool,
 }
 
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, uniffi::Record)]
+#[serde(default)]
 pub struct DeviceProfile {
     pub enabled: bool,
     pub preamp_db: f32,
@@ -37,7 +38,7 @@ pub struct DeviceProfile {
 }
 
 /// What the engine is doing for the current output.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, uniffi::Enum)]
 pub enum EngineStatus {
     /// No EQ: the output's profile is off or missing, or there is no output.
     Off,
@@ -50,7 +51,7 @@ pub enum EngineStatus {
     Failed { message: String },
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct DeviceInfo {
     pub uid: String,
     pub name: String,
@@ -63,7 +64,7 @@ pub struct DeviceInfo {
     pub enabled: bool,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, uniffi::Record)]
 pub struct Snapshot {
     /// Connected devices first, then the rest, each group by name.
     pub devices: Vec<DeviceInfo>,
@@ -82,7 +83,7 @@ impl Default for Snapshot {
 }
 
 /// Linear peak levels since the last read.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, uniffi::Record)]
 pub struct Meters {
     pub input: f32,
     pub output: f32,

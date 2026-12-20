@@ -11,3 +11,6 @@ mod dsp;
 mod state;
 
 pub mod core;
+pub mod ffi;
+
+uniffi::setup_scaffolding!("eqcore");
