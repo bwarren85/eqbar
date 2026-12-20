@@ -119,6 +119,9 @@ private struct EditorFooter: View {
     let editor: EditorModel
     @State private var choosingFile = false
     @State private var importError: String?
+    /// The text being saved, taken when Save to File… is chosen.
+    @State private var exportText: String?
+    @State private var exportError: String?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -131,6 +134,13 @@ private struct EditorFooter: View {
             }
             .fixedSize()
             .help("Replace the bands and preamp with an AutoEq ParametricEQ.txt profile")
+            Menu("Export AutoEq") {
+                Button("Save to File…") { exportText = editor.autoEqText }
+                Button("Copy to Clipboard", action: exportClipboard)
+            }
+            .fixedSize()
+            .disabled(editor.profile == nil)
+            .help("Save the bands and preamp as an AutoEq ParametricEQ.txt profile")
             Spacer()
             Text("Preamp")
                 .foregroundStyle(.secondary)
@@ -152,10 +162,23 @@ private struct EditorFooter: View {
             case .failure(let error): importError = error.localizedDescription
             }
         }
+        .fileExporter(
+            isPresented: Binding(get: { exportText != nil }, set: { if !$0 { exportText = nil } }),
+            item: exportText,
+            contentTypes: [.plainText],
+            defaultFilename: "\(editor.device?.name ?? "EQ Bar") ParametricEQ"
+        ) { result in
+            if case .failure(let error) = result { exportError = error.localizedDescription }
+        } onCancellation: {}
         .alert("Couldn’t Import", isPresented: showingError) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(importError ?? "")
+        }
+        .alert("Couldn’t Export", isPresented: Binding(get: { exportError != nil }, set: { if !$0 { exportError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(exportError ?? "")
         }
     }
 
@@ -169,6 +192,12 @@ private struct EditorFooter: View {
             return
         }
         importError = editor.importAutoEq(text)
+    }
+
+    private func exportClipboard() {
+        guard let text = editor.autoEqText else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
     }
 
     /// Reads the file once; nothing about it is kept.

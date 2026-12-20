@@ -57,6 +57,13 @@ pub fn parse_autoeq(text: String) -> Result<ImportedProfile, ImportError> {
     Ok(ImportedProfile { profile: imported.profile, skipped })
 }
 
+/// A profile as an AutoEq / Equalizer APO `ParametricEQ.txt`, which `parse_autoeq` reads back.
+/// `device_name` goes in a comment at the top.
+#[uniffi::export]
+pub fn export_autoeq(profile: DeviceProfile, device_name: String) -> String {
+    autoeq::write(&profile, &device_name)
+}
+
 /// Upstream's ranges for bands, gain and Q, and the band limit.
 #[uniffi::export]
 pub fn limits() -> Limits {

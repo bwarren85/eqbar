@@ -1,4 +1,5 @@
-//! AutoEq / Equalizer APO `ParametricEQ.txt` import. Ported from upstream's src/import.rs.
+//! AutoEq / Equalizer APO `ParametricEQ.txt` import, ported from upstream's src/import.rs,
+//! and export in the same format.
 
 use super::model::{Band, BandKind, DeviceProfile};
 use crate::state::{MAX_BANDS, MAX_GAIN_DB};
@@ -140,6 +141,40 @@ pub fn read(path: &Path) -> Result<Imported, String> {
     parse(&decode(&bytes))
 }
 
+/// The filter type as AutoEq writes it. All five take a Q, which `parse` reads back.
+fn code(kind: BandKind) -> &'static str {
+    match kind {
+        BandKind::Peak => "PK",
+        BandKind::LowShelf => "LSC",
+        BandKind::HighShelf => "HSC",
+        BandKind::LowPass => "LPQ",
+        BandKind::HighPass => "HPQ",
+    }
+}
+
+/// `value` to the nearest 1/`per_unit` (10 or 100), written as briefly as it reads back:
+/// 105, 31.5, -2.25. Never "-0".
+fn short(value: f32, per_unit: f32) -> String {
+    let rounded = (value * per_unit).round() / per_unit;
+    format!("{}", if rounded == 0.0 { 0.0 } else { rounded })
+}
+
+/// A profile as an Equalizer APO configuration that AutoEq users (and `parse`) can load:
+/// the preamp, then one line per band, off bands as `OFF`. `name` goes in a comment line.
+pub fn write(profile: &DeviceProfile, name: &str) -> String {
+    let name: String = name.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
+    let mut text = format!("# EQ Bar: {name}\nPreamp: {} dB\n", short(profile.preamp_db, 100.0));
+    for (n, band) in profile.bands.iter().enumerate() {
+        let state = if band.enabled { "ON" } else { "OFF" };
+        text += &format!("Filter {}: {state} {} Fc {} Hz", n + 1, code(band.kind), short(band.freq, 10.0));
+        if band.kind.has_gain() {
+            text += &format!(" Gain {} dB", short(band.gain, 100.0));
+        }
+        text += &format!(" Q {:.2}\n", band.q);
+    }
+    text
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -151,6 +186,38 @@ Filter 2: ON PK Fc 180 Hz Gain -2.3 dB Q 1.20
 Filter 3: ON PK Fc 3250 Hz Gain 4.1 dB Q 2.85
 Filter 4: ON HSC Fc 10000 Hz Gain -3.0 dB Q 0.70
 ";
+
+    #[test]
+    fn writes_what_autoeq_writes() {
+        let profile = DeviceProfile {
+            enabled: true,
+            preamp_db: -6.2,
+            bands: vec![
+                Band { kind: BandKind::LowShelf, freq: 105.0, gain: 5.5, q: 0.7, enabled: true },
+                Band { kind: BandKind::Peak, freq: 31.54, gain: -2.345, q: 1.2, enabled: false },
+                Band { kind: BandKind::HighPass, freq: 20.0, gain: 3.0, q: 0.714, enabled: true },
+            ],
+        };
+        assert_eq!(
+            write(&profile, "Audioengine\n2+"),
+            "# EQ Bar: Audioengine 2+\n\
+             Preamp: -6.2 dB\n\
+             Filter 1: ON LSC Fc 105 Hz Gain 5.5 dB Q 0.70\n\
+             Filter 2: OFF PK Fc 31.5 Hz Gain -2.35 dB Q 1.20\n\
+             Filter 3: ON HPQ Fc 20 Hz Q 0.71\n"
+        );
+    }
+
+    #[test]
+    fn what_it_writes_reads_back() {
+        let original = parse(AUTOEQ).unwrap().profile;
+        let mut edited = original.clone();
+        edited.bands[2].enabled = false;
+        edited.bands.push(Band { kind: BandKind::LowPass, freq: 18000.0, gain: 0.0, q: 0.5, enabled: true });
+        edited.preamp_db = 0.0;
+        let again = parse(&write(&edited, "Speakers")).unwrap();
+        assert_eq!((again.profile, again.skipped), (edited, 0));
+    }
 
     #[test]
     fn reads_an_autoeq_file() {

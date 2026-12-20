@@ -121,6 +121,19 @@ struct ImportTests {
         #expect(editor.profile?.preampDb == 0)
     }
 
+    @Test func exportCarriesEditsAndReadsBack() throws {
+        undo.beginUndoGrouping()
+        _ = editor.importAutoEq(text)
+        editor.edit("Change Gain") { $0.bands[1].gain = -3.5 }
+        undo.endUndoGrouping()
+        let exported = try #require(editor.autoEqText)
+        #expect(exported.hasPrefix("# EQ Bar: Headphones\nPreamp: -6.1 dB\n"))
+        #expect(exported.contains("Filter 2: ON PK Fc 2800 Hz Gain -3.5 dB Q 1.40"))
+        let again = try parseAutoeq(text: exported)
+        #expect(again.profile.bands == editor.profile?.bands)
+        #expect(again.skipped == 0)
+    }
+
     @Test func nonsenseIsRefusedAndChangesNothing() {
         #expect(editor.importAutoEq("not a profile") != nil)
         #expect(editor.profile?.bands.isEmpty == true)

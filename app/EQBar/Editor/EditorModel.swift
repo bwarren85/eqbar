@@ -117,6 +117,13 @@ final class EditorModel {
         return nil
     }
 
+    /// The working copy as an AutoEq ParametricEQ.txt, for Export AutoEq. Nil when the device
+    /// isn't set up.
+    var autoEqText: String? {
+        guard let profile else { return nil }
+        return exportAutoeq(profile: profile, deviceName: device?.name ?? "")
+    }
+
     func autoPreamp() {
         guard let profile else { return }
         let response = core.response(profile, uid: uid, points: 1024)
