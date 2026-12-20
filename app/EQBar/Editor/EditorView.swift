@@ -152,11 +152,15 @@ private struct EditorFooter: View {
             case .failure(let error): importError = error.localizedDescription
             }
         }
-        .alert("Couldn’t Import", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
+        .alert("Couldn’t Import", isPresented: showingError) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(importError ?? "")
         }
+    }
+
+    private var showingError: Binding<Bool> {
+        Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })
     }
 
     private func importClipboard() {
@@ -176,7 +180,6 @@ private struct EditorFooter: View {
             importError = "“\(url.lastPathComponent)” couldn’t be read, or is too large to be an AutoEq profile."
             return
         }
-        let text = String(decoding: data, as: UTF8.self)
-        importError = editor.importAutoEq(text)
+        importError = editor.importAutoEq(String(decoding: data, as: UTF8.self))
     }
 }

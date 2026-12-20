@@ -53,7 +53,14 @@ pub struct ImportedProfile {
 #[uniffi::export]
 pub fn parse_autoeq(text: String) -> Result<ImportedProfile, ImportError> {
     let imported = autoeq::parse(&text).map_err(|message| ImportError::Invalid { message })?;
-    Ok(ImportedProfile { profile: imported.profile, skipped: imported.skipped.try_into().unwrap_or(u32::MAX) })
+    let skipped = imported.skipped.try_into().unwrap_or(u32::MAX);
+    Ok(ImportedProfile { profile: imported.profile, skipped })
+}
+
+/// Upstream's ranges for bands, gain and Q, and the band limit.
+#[uniffi::export]
+pub fn limits() -> Limits {
+    Limits::UPSTREAM
 }
 
 /// Implemented in Swift. Called on a Rust thread: hop to the main actor before touching UI
@@ -148,12 +155,6 @@ impl Core {
     pub fn shutdown(&self) {
         self.control.shutdown();
     }
-}
-
-/// Upstream's ranges for bands, gain and Q, and the band limit.
-#[uniffi::export]
-pub fn limits() -> Limits {
-    Limits::UPSTREAM
 }
 
 #[cfg(test)]
