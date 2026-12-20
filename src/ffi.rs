@@ -5,7 +5,7 @@ use crate::core::adapter;
 use crate::core::autoeq;
 use crate::core::control::{self, Command, Log, OnChange};
 use crate::core::lock::{self, InstanceLock};
-use crate::core::model::{DeviceProfile, Meters, Snapshot};
+use crate::core::model::{DeviceProfile, Limits, Meters, Snapshot};
 use crate::core::store::{self, Store};
 use std::sync::Arc;
 
@@ -137,4 +137,10 @@ impl Core {
     pub fn shutdown(&self) {
         self.control.shutdown();
     }
+}
+
+/// Upstream's ranges for bands, gain and Q, and the band limit.
+#[uniffi::export]
+pub fn limits() -> Limits {
+    Limits::UPSTREAM
 }

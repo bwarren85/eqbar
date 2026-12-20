@@ -82,6 +82,28 @@ impl Default for Snapshot {
     }
 }
 
+/// Upstream's ranges, for the editor's fields and drag limits.
+#[derive(Clone, Copy, Debug, PartialEq, uniffi::Record)]
+pub struct Limits {
+    pub max_bands: u32,
+    pub min_freq: f32,
+    pub max_freq: f32,
+    pub max_gain_db: f32,
+    pub min_q: f32,
+    pub max_q: f32,
+}
+
+impl Limits {
+    pub const UPSTREAM: Limits = Limits {
+        max_bands: MAX_BANDS as u32,
+        min_freq: MIN_FREQ,
+        max_freq: MAX_FREQ,
+        max_gain_db: MAX_GAIN_DB,
+        min_q: MIN_Q,
+        max_q: MAX_Q,
+    };
+}
+
 /// Linear peak levels since the last read.
 #[derive(Clone, Copy, Debug, Default, PartialEq, uniffi::Record)]
 pub struct Meters {
@@ -121,6 +143,15 @@ impl DeviceProfile {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn limits_match_upstream() {
+        let limits = Limits::UPSTREAM;
+        assert_eq!(limits.max_bands, 16);
+        assert_eq!((limits.min_freq, limits.max_freq), (20.0, 20_000.0));
+        assert_eq!(limits.max_gain_db, 24.0);
+        assert_eq!((limits.min_q, limits.max_q), (0.1, 18.0));
+    }
 
     #[test]
     fn clamping_keeps_values_in_upstreams_ranges() {
