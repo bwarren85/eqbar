@@ -76,3 +76,25 @@ EQ on, music playing, Debug build. RSS before opening the editor, then after eac
 open-and-close cycles: 145.6, 145.8, 146.0, 146.1 MB. The window adds no lasting memory, as SwiftUI
 keeps the closed window's contents and reuses them. With EQ on and nothing playing it's ≈81 MB:
 most of the playing figure is the audio engine, as with upstream (≈141 MB playing).
+
+## Phase 5: Release build, installed (2026-12-20)
+
+`/Applications/EQ Bar.app`, Release, arm64. Binary 8.5 MB, bundle 8.1 MB (upstream: 15 MB
+binary, 16 MB bundle). CPU is cumulative `ps -o time` over 60 s.
+
+| State | CPU (one core) | RSS |
+| --- | --- | --- |
+| EQ on, nothing playing | 0.83% (0.50 s) | 91 MB |
+| EQ on, playing | 0.68% (0.41 s) | 91 MB |
+| EQ off | 0.02% (0.01 s) | 90 MB |
+| Upstream, idle or playing | 0.8% | ≈141 MB |
+
+`top`'s IDLEW column is cumulative since launch, not a rate: it rose by only 1–2 a second
+across these samples, so it doesn't count the IOProc's callbacks. CPU time is the measure.
+
+**Decision: no stop-after-silence.** A running engine costs ≈0.8% whether or not anything
+plays, as upstream's did. Stopping it after a silence would leave the first moments after every
+pause unequalized while the engine restarts, and rebuilding the tap risks a click or gap: the
+failure modes the Phase 5 week of use is meant to rule out. Devices set to Off, which is every
+device until it's set up, already get no engine and cost 0.02%. With EQ only on for the
+speakers it's built for, the idle cost only applies while they're the output.
