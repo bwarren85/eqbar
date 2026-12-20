@@ -14,6 +14,7 @@ struct CurveEditor: View {
 
     private static let gridFreqs: [Float] = [50, 100, 200, 500, 1000, 2000, 5000, 10_000]
     private static let freqLabels: [(Float, String)] = [(20, "20"), (100, "100"), (1000, "1k"), (10_000, "10k"), (20_000, "20k")]
+    static let space = "curve"
     private static let inset = EdgeInsets(top: 10, leading: 34, bottom: 20, trailing: 10)
 
     var body: some View {
@@ -84,8 +85,7 @@ struct CurveEditor: View {
             let y = plot.minY + axes.y(db)
             context.stroke(line(CGPoint(x: plot.minX, y: y), CGPoint(x: plot.maxX, y: y)),
                            with: .style(db == 0 ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.quaternary)), lineWidth: db == 0 ? 1 : 0.5)
-            let label = db == 0 ? "0" : (db > 0 ? "+" : "\u{2212}") + "\(Int(abs(db)))"
-            context.draw(Text(label).font(.caption2).foregroundStyle(.secondary).monospacedDigit(),
+            context.draw(Text(Self.gainLabel(db)).font(.caption2).foregroundStyle(.secondary).monospacedDigit(),
                          at: CGPoint(x: plot.minX - 6, y: y), anchor: .trailing)
         }
         for (freq, label) in Self.freqLabels {
@@ -103,6 +103,12 @@ struct CurveEditor: View {
         context.stroke(curvePath(editor.curve, plot: plot, axes: axes),
                        with: enabled ? .style(.primary) : .style(.secondary),
                        style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+    }
+
+    /// "+12", "0", "−6" (with a real minus sign).
+    private static func gainLabel(_ db: Float) -> String {
+        if db == 0 { return "0" }
+        return (db > 0 ? "+" : "\u{2212}") + "\(Int(abs(db)))"
     }
 
     private func curvePath(_ points: [Float], plot: CGRect, axes: PlotAxes) -> Path {
@@ -187,7 +193,6 @@ struct CurveEditor: View {
         Button("Narrow") { editor.editBand(index, "Change Q") { $0.q = Nudge.q($0.q, up: true) } }
     }
 
-    static let space = "curve"
 }
 
 private struct BandHandle: View {

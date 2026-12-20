@@ -34,7 +34,7 @@ final class EditorModel {
     var canAddBand: Bool { (profile?.bands.count ?? 0) < Int(limits.maxBands) }
 
     func select(_ uid: String?) {
-        finishGesture()
+        endGesture()
         self.uid = uid
         selection = nil
         reload()
@@ -55,7 +55,7 @@ final class EditorModel {
 
     /// One undoable change. `name` is what the Edit menu shows after "Undo".
     func edit(_ name: String, _ change: (inout DeviceProfile) -> Void) {
-        finishGesture()
+        endGesture()
         guard let before = profile else { return }
         var after = before
         change(&after)
@@ -83,8 +83,11 @@ final class EditorModel {
             guard profile.bands.indices.contains(index) else { return }
             profile.bands.remove(at: index)
         }
-        if let selected = selection {
-            selection = selected == index ? nil : (selected > index ? selected - 1 : selected)
+        guard let selected = selection else { return }
+        if selected == index {
+            selection = nil
+        } else if selected > index {
+            selection = selected - 1
         }
     }
 
@@ -112,8 +115,13 @@ final class EditorModel {
         gestureName = name
     }
 
+    /// Closes the gesture in progress, if any, as one undo step.
     func endGesture() {
-        finishGesture()
+        scrollEnd?.cancel()
+        scrollEnd = nil
+        defer { gestureStart = nil }
+        guard let before = gestureStart, let after = profile, before != after else { return }
+        registerUndo(gestureName, restoring: before, replacing: after)
     }
 
     /// Scroll-wheel Q changes have no end event, so the undo step closes after a short pause.
@@ -126,19 +134,11 @@ final class EditorModel {
         scrollEnd = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled else { return }
-            self?.finishGesture()
+            self?.endGesture()
         }
     }
 
     // MARK: Private
-
-    private func finishGesture() {
-        scrollEnd?.cancel()
-        scrollEnd = nil
-        defer { gestureStart = nil }
-        guard let before = gestureStart, let after = profile, before != after else { return }
-        registerUndo(gestureName, restoring: before, replacing: after)
-    }
 
     private func reload() {
         profile = uid.flatMap(core.profile(for:))

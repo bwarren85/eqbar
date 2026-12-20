@@ -42,7 +42,8 @@ measurements in `docs/PERF.md`.
   `xcrun xcprojformatter --update "app/EQ Bar.xcodeproj"`. A script phase is `"kind": "script"`.
   Target settings live in `app/EQBar.xcconfig` and `app/EQBarTests.xcconfig`.
 - `app/EQBar/`: `EQBarApp` (scenes, AppDelegate owning the model, MenuBarIcon), `CoreModel`
-  (snapshots in, Core calls out), `Panel/`, `Editor/`, `Shared/`. `app/EQBarTests/`: Swift
+  (snapshots in, Core calls out), `Panel/`, `Editor/` (`EditorModel` owns the working copy and
+  undo), `Shared/` (`BandMath`: parsing, nudges, axes, Auto preamp). `app/EQBarTests/`: Swift
   Testing. The tests run inside the app, which skips starting the core under XCTest.
 
 ## Rules
@@ -84,6 +85,11 @@ measurements in `docs/PERF.md`.
 - MenuBarExtra (`.window`) closes from code with `@Environment(\.dismiss)`. Opening the editor
   needs `openWindow` + `NSApp.activate()` + `dismiss()`. The menu bar ignores SwiftUI opacity on
   the label, so the dimmed icon is a template `NSImage` with the alpha baked in.
+- `Core.set_profile` is applied on the control thread, so `profile()` straight afterwards can
+  be stale. `CoreModel.profile(for:)` returns the last profile Swift sent. The EQ switch owns
+  `enabled`: editor edits take it from there, never from the working copy.
+- SwiftUI has no scroll-wheel modifier. The curve uses a local `NSEvent` monitor while it's on
+  screen. `NSEvent` isn't Sendable: read the event outside `MainActor.assumeIsolated`.
 - `NSAudioCaptureUsageDescription` has no `INFOPLIST_KEY_` setting: it lives in
   `app/EQBar-Info.plist`, merged into the generated Info.plist.
 - Edit Info.plist files by hand or with sed: PlistBuddy rewrites the whole file's formatting.

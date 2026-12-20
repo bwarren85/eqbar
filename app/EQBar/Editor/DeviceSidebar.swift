@@ -19,8 +19,9 @@ struct DeviceSidebar: View {
         .alert("Rename Device", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Name", text: $newName)
             Button("Rename") {
-                if let renaming, !newName.trimmingCharacters(in: .whitespaces).isEmpty {
-                    core.rename(renaming.uid, to: newName.trimmingCharacters(in: .whitespaces))
+                let name = newName.trimmingCharacters(in: .whitespaces)
+                if let renaming, !name.isEmpty {
+                    core.rename(renaming.uid, to: name)
                 }
             }
             Button("Cancel", role: .cancel) {}
@@ -64,7 +65,7 @@ private struct DeviceRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Circle()
-                .fill(active ? AnyShapeStyle(.green) : device.connected ? AnyShapeStyle(.secondary) : AnyShapeStyle(.clear))
+                .fill(dotFill)
                 .strokeBorder(device.connected ? .clear : .secondary, lineWidth: 1)
                 .frame(width: 7, height: 7)
             VStack(alignment: .leading, spacing: 1) {
@@ -75,10 +76,23 @@ private struct DeviceRow: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityValue(active ? "Active output" : device.connected ? "Connected" : "Disconnected")
+        .accessibilityValue(connection)
+    }
+
+    private var dotFill: AnyShapeStyle {
+        if active { return AnyShapeStyle(.green) }
+        if device.connected { return AnyShapeStyle(.secondary) }
+        return AnyShapeStyle(.clear)
+    }
+
+    private var connection: String {
+        if active { return "Active output" }
+        if device.connected { return "Connected" }
+        return "Disconnected"
     }
 
     private var state: String {
-        !device.configured ? "Not set up" : device.enabled ? "EQ" : "Off"
+        if !device.configured { return "Not set up" }
+        return device.enabled ? "EQ" : "Off"
     }
 }

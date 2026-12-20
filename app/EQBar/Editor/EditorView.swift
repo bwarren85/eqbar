@@ -84,8 +84,14 @@ private struct DeviceDetail: View {
 
     private var subtitle: String {
         guard let device = editor.device else { return "" }
-        let state = device.uid == editor.core.snapshot.activeUid ? "active"
-            : device.connected ? "connected" : "disconnected"
+        let state: String
+        if device.uid == editor.core.snapshot.activeUid {
+            state = "active"
+        } else if device.connected {
+            state = "connected"
+        } else {
+            state = "disconnected"
+        }
         return "\(Formatters.deviceDetail(transport: device.transport, sampleRate: device.sampleRate)) · \(state)"
     }
 }
