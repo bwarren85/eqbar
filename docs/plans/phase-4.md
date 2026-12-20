@@ -43,3 +43,19 @@ Phase 3 already built Copy EQ to…, Rename, Forget, keyboard nudging and most a
 - Paste import. Watch the clip lamp with a loud boost.
 - Copy the profile to a second device.
 - Carried over: Forget Device, Set Up EQ… on a new device, switching devices, unplugging the active device.
+
+## Checkpoint results (2026-12-20, MacBook built-in speakers)
+
+- PASS: AutoEq import from a file matches the source (preamp, types, frequency, gain, Q);
+  undo reverts the whole import in one step and redo restores it; paste import; nonsense on
+  the clipboard is refused.
+- Clip lamp: steady green with music, grey when paused, red for 2 s on a clip with the
+  limiter off. (With the limiter on, the output never reaches full scale, so it never goes
+  red, which is correct.)
+- Fixed at the checkpoint: the lamp stayed grey. Two causes:
+  - the panel keeps its views alive between openings, so onAppear/onDisappear can't say
+    whether it's on screen; the lamp now watches its window's visibility;
+  - the engine's peaks arrive in bursts (one 0.25 s read in three), so the lamp now holds
+    "signal" for 0.75 s, as upstream's UI held its peak.
+- NOT TESTED (no second device to hand): Copy EQ to, Forget Device, Set Up EQ… on a new
+  device, device switching, unplugging the active device. Carried to Phase 5.
