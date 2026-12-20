@@ -9,3 +9,6 @@
 
 # Xcode per-user state.
 xcuserdata/
+
+# Xcode build output (xcodebuild -derivedDataPath build/DerivedData).
+/build/

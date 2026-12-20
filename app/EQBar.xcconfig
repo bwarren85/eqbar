@@ -1,0 +1,32 @@
+// Build settings for the EQ Bar app target, used by both Debug and Release. They win over the
+// project-level settings in project.xcproj, so target settings belong here, not in the project.
+
+PRODUCT_BUNDLE_IDENTIFIER = local.brad.eqbar
+MACOSX_DEPLOYMENT_TARGET = 27.3
+ARCHS = arm64
+
+// Menu bar only: no Dock icon.
+INFOPLIST_KEY_LSUIElement = YES
+INFOPLIST_KEY_CFBundleDisplayName = EQ Bar
+// NSAudioCaptureUsageDescription has no INFOPLIST_KEY_ setting, so it comes from this file,
+// merged into the generated Info.plist. It sits outside EQBar/ so it isn't copied as a resource.
+INFOPLIST_FILE = EQBar-Info.plist
+
+// Like upstream: no sandbox, hardened runtime with audio input (needed to record through a
+// process tap; no microphone is opened).
+ENABLE_APP_SANDBOX = NO
+ENABLE_HARDENED_RUNTIME = YES
+ENABLE_RESOURCE_ACCESS_AUDIO_INPUT = YES
+
+// The Rust core: the eqcoreFFI module map and header from scripts/build-core.sh, and
+// libeqcore.a with the frameworks it uses.
+SWIFT_INCLUDE_PATHS = $(SRCROOT)/EQBar/Generated
+LIBRARY_SEARCH_PATHS = $(SRCROOT)/../target/aarch64-apple-darwin/release
+OTHER_LDFLAGS = $(inherited) -leqcore -framework CoreAudio -framework AudioToolbox
+
+// The Build Rust core phase writes into target/ and EQBar/Generated/, outside the sandbox.
+ENABLE_USER_SCRIPT_SANDBOXING = NO
+
+// Not main-actor-by-default: the generated UniFFI bindings run Rust's CoreListener callbacks on
+// a Rust thread, so they must stay nonisolated. UI types are marked @MainActor explicitly.
+SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated

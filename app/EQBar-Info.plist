@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Merged into the generated Info.plist: Xcode has no build-setting key for this one. macOS
+	     only grants system audio capture to an app that says why it needs it. -->
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>EQ Bar captures system audio so it can equalize what your Mac plays.</string>
+</dict>
+</plist>
