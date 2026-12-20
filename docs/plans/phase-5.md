@@ -72,3 +72,11 @@ Goal (PLAN §4 Phase 5): survive the soak tests, settle the idle-CPU question wi
   - Bluetooth call mode;
   - Copy EQ to, Forget, Set Up EQ… on a new device;
   - switching devices.
+
+## Week-of-use results
+
+- Switching output mid-playback (Audioengines → MacBook speakers): EQ stopped and moved with
+  the output. The editor stayed on the old device until `d77d358` made it follow the output.
+  Retested: PASS.
+- Unplugging the Audioengines mid-playback: output fell back to the MacBook speakers with no
+  EQ (not set up), as expected. PASS.
