@@ -60,3 +60,15 @@ Goal (PLAN §4 Phase 5): survive the soak tests, settle the idle-CPU question wi
 - To do, at the monitor: unplugging the Audioengines mid-playback, 20 rapid output switches,
   Bluetooth call mode; the leftover device tests (Copy EQ to, Forget, Set Up EQ… on a new
   device, switching devices); then the week of daily use.
+
+## Wrap-up (2026-12-20)
+
+- App icon (faders on blue, layered Icon Composer icon) and a matching 18 pt menu bar glyph.
+- Installed from `scripts/install.sh`.
+- Handed over for the week of daily use. The remaining soak and device tests happen during it,
+  and anything that goes wrong comes back as a bug report:
+  - unplugging the Audioengines mid-playback;
+  - 20 rapid output switches;
+  - Bluetooth call mode;
+  - Copy EQ to, Forget, Set Up EQ… on a new device;
+  - switching devices.

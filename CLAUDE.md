@@ -43,6 +43,8 @@ measurements in `docs/PERF.md`.
   - `listeners` and `hw`: Core Audio listeners and device reads.
   - `autoeq`, `lock`, `status`.
 - `src/ffi.rs`: the UniFFI `Core` object and the `CoreListener` foreign trait.
+- `scripts/make-app-icon.swift` regenerates `app/EQBar/AppIcon.icon` (Icon Composer layers).
+  The menu bar glyph is drawn in code (`MenuBarIcon` in `EQBarApp.swift`) to match it.
 - `src/main.rs`: `eqbar-cli`. `src/bin/uniffi-bindgen-swift.rs`: the bindings generator.
 - `app/EQ Bar.xcodeproj`: Xcode 27's text `project.xcproj` format. Check edits with
   `xcrun xcprojformatter --update "app/EQ Bar.xcodeproj"`. A script phase is `"kind": "script"`.
