@@ -30,16 +30,6 @@ pub enum Slot {
     Failed { output: Output, count: u32, retry_at: Instant },
 }
 
-impl Slot {
-    pub fn output(&self) -> Option<&Output> {
-        match self {
-            Slot::Idle => None,
-            Slot::Starting(o) | Slot::Running(o) | Slot::Unsupported(o) => Some(o),
-            Slot::Failed { output, .. } => Some(output),
-        }
-    }
-}
-
 #[derive(Clone, Debug, PartialEq)]
 pub enum Action {
     /// Leave things as they are.

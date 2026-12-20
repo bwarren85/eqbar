@@ -215,6 +215,12 @@ impl Control {
         lock(&self.shared.store)
     }
 
+    /// A device's profile (empty if it has none) and the limiter setting, for the engine.
+    fn settings(&self, uid: &str) -> (DeviceProfile, bool) {
+        let store = self.store();
+        (store.profile(uid).cloned().unwrap_or_default(), store.limiter())
+    }
+
     fn run(mut self) {
         let now = Instant::now();
         self.refresh();
@@ -408,10 +414,7 @@ impl Control {
             self.slot = Slot::Unsupported(output);
             return;
         }
-        let (profile, limiter) = {
-            let store = self.store();
-            (store.profile(&output.uid).cloned().unwrap_or_default(), store.limiter())
-        };
+        let (profile, limiter) = self.settings(&output.uid);
         self.generation += 1;
         let generation = self.generation;
         let tx = self.tx.clone();
@@ -476,13 +479,10 @@ impl Control {
 
     /// Sends the active profile's parameters to the running engine.
     fn push(&mut self) {
-        let Some(uid) = self.output.as_ref().map(|o| o.uid.clone()) else {
+        let Some(output) = &self.output else {
             return;
         };
-        let (profile, limiter) = {
-            let store = self.store();
-            (store.profile(&uid).cloned().unwrap_or_default(), store.limiter())
-        };
+        let (profile, limiter) = self.settings(&output.uid);
         if let Some(engine) = &mut self.engine {
             let params = adapter::chain_params(&profile, limiter, engine.sample_rate);
             self.params_pending = !engine.send(params);
@@ -537,14 +537,17 @@ impl Control {
         let rate_of = |uid: &str| self.connected.iter().find(|(u, _)| u == uid).map(|(_, rate)| *rate);
         let mut devices: Vec<DeviceInfo> = store
             .devices()
-            .map(|(uid, entry)| DeviceInfo {
-                uid: uid.to_owned(),
-                name: entry.name.clone(),
-                transport: entry.transport.clone(),
-                connected: rate_of(uid).is_some(),
-                sample_rate: rate_of(uid).unwrap_or(0.0),
-                configured: entry.profile.enabled || !entry.profile.bands.is_empty(),
-                enabled: entry.profile.enabled,
+            .map(|(uid, entry)| {
+                let rate = rate_of(uid);
+                DeviceInfo {
+                    uid: uid.to_owned(),
+                    name: entry.name.clone(),
+                    transport: entry.transport.clone(),
+                    connected: rate.is_some(),
+                    sample_rate: rate.unwrap_or(0.0),
+                    configured: entry.profile.enabled || !entry.profile.bands.is_empty(),
+                    enabled: entry.profile.enabled,
+                }
             })
             .collect();
         devices.sort_by_cached_key(|d| (!d.connected, d.name.to_lowercase()));

@@ -6,7 +6,7 @@ use super::model::DeviceProfile;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 const VERSION: u32 = 1;
 const FILE_NAME: &str = "profiles.json";
@@ -39,6 +39,19 @@ pub struct DeviceEntry {
     pub profile: DeviceProfile,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_seen: Option<String>,
+}
+
+impl DeviceEntry {
+    /// A device with its own name, not renamed, and an empty profile that is off.
+    fn new(name: &str, transport: &str) -> DeviceEntry {
+        DeviceEntry {
+            name: name.to_owned(),
+            renamed: false,
+            transport: transport.to_owned(),
+            profile: DeviceProfile::default(),
+            last_seen: None,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -101,10 +114,6 @@ impl Store {
         }
     }
 
-    pub fn path(&self) -> &Path {
-        &self.path
-    }
-
     pub fn notice(&self) -> Option<&str> {
         self.notice.as_deref()
     }
@@ -151,13 +160,7 @@ impl Store {
                 false
             }
             None => {
-                let entry = DeviceEntry {
-                    name: name.to_owned(),
-                    renamed: false,
-                    transport: transport.to_owned(),
-                    profile: DeviceProfile::default(),
-                    last_seen,
-                };
+                let entry = DeviceEntry { last_seen, ..DeviceEntry::new(name, transport) };
                 self.contents.devices.insert(uid.to_owned(), entry);
                 self.dirty = true;
                 true
@@ -168,13 +171,7 @@ impl Store {
     /// Replaces a device's profile. A device not seen yet is added under its UID.
     pub fn set_profile(&mut self, uid: &str, profile: DeviceProfile) {
         let profile = profile.clamped();
-        let entry = self.contents.devices.entry(uid.to_owned()).or_insert_with(|| DeviceEntry {
-            name: uid.to_owned(),
-            renamed: false,
-            transport: String::new(),
-            profile: DeviceProfile::default(),
-            last_seen: None,
-        });
+        let entry = self.contents.devices.entry(uid.to_owned()).or_insert_with(|| DeviceEntry::new(uid, ""));
         if entry.profile != profile {
             entry.profile = profile;
             self.dirty = true;
