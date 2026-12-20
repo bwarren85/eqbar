@@ -20,6 +20,7 @@ path = "src/main.rs"
 [dependencies]
 # Used by the frozen upstream state.rs.
 dirs = "7.0.0"
+jiff = "1.1.1"
 objc2 = "0.6.5"
 objc2-core-audio = "0.3.2"
 objc2-core-audio-types = "0.3.2"
