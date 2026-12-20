@@ -44,6 +44,17 @@ git cherry-pick <sha>        # engine/DSP fixes only; skip UI and feature commit
 
 After each sync, update "Last synced" above.
 
+## What EQ Bar removed or moved (not frozen; skip upstream commits that touch these)
+
+- Removed in Phase 1: `src/{app,ab,appkit,history,login,menu,tray}.rs` and `src/ui/` (the egui
+  app), the website under `docs/`, `.github/workflows/{cask,release}.yml`,
+  `scripts/{bundle.sh,bump-cask.sh,site-extras.py}` and `.env.example`.
+- Moved: `src/import.rs` became `src/core/autoeq.rs` (it now parses into a `DeviceProfile`),
+  upstream's `--status` moved from `src/main.rs` to `src/core/status.rs`, and the instance lock
+  moved to `src/core/lock.rs`. AutoEq parser fixes upstream can be ported by hand.
+- `app.rs`'s device following, retry backoff and silence hint are reimplemented in
+  `src/core/control.rs` and `src/core/reconcile.rs`.
+
 ## Changes to frozen files
 
 Every change to a frozen file goes in its own commit and is logged here, with the reason.

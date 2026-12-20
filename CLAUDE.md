@@ -9,21 +9,43 @@ measurements in `docs/PERF.md`.
 ## Commands
 - Before every commit: `cargo clippy --all-targets -- -D warnings` and `cargo test`. From
   Phase 2, also `xcodebuild -project "app/EQ Bar.xcodeproj" -scheme "EQ Bar" build`.
-- `cargo test aggregate -- --ignored` builds real aggregates on the built-in speakers and mic.
-  It needs the audio capture permission. It plays nothing and leaves the default output alone.
+- `./scripts/build-core.sh`: release `libeqcore.a` (arm64) + Swift bindings in
+  `app/EQBar/Generated/` (gitignored). Xcode's Run Script phase calls it.
+- `eqbar-cli --status` (read-only report). `eqbar-cli --headless --watch` runs the Core
+  without the app and logs events and decisions. Type `help` while it runs for the commands
+  (on/off/import/limiter/quit). Foreground only; stop it when the test is done.
+- `cargo test -- --ignored` runs the hardware tests (real aggregates, listeners, device list).
+  The aggregate tests need the audio capture permission. None of them play anything or change
+  the default output.
+- rustup lives in `~/.cargo/bin`, which isn't on the Bash tool's PATH: prefix commands with
+  `export PATH="$HOME/.cargo/bin:$PATH";`.
 - arm64 only (`--target aarch64-apple-darwin`). No universal builds.
-- Run the app from a bundle, not `cargo run`, or macOS won't grant system-audio capture.
-- `--status` gives a read-only report. `--headless` runs without a UI. Run either in the
-  foreground only, and stop it when the test is done.
+
+## Layout
+- `src/lib.rs`: the `eqcore` crate (staticlib + lib). It declares the frozen `audio`, `dsp`
+  and `state` modules with `#[allow(dead_code)]`, then `core`, `ffi` and the UniFFI scaffolding.
+- `src/core/`:
+  - `model`: DeviceProfile, Snapshot and the other records.
+  - `store`: profiles.json.
+  - `adapter`: profile → EqState, plus `response_db`.
+  - `reconcile`: the pure `decide` + Debounce.
+  - `control`: the control thread.
+  - `listeners` and `hw`: Core Audio listeners and device reads.
+  - `autoeq`, `lock`, `status`.
+- `src/ffi.rs`: the UniFFI `Core` object and the `CoreListener` foreign trait.
+- `src/main.rs`: `eqbar-cli`. `src/bin/uniffi-bindgen-swift.rs`: the bindings generator.
 
 ## Rules
 - Frozen upstream core: `src/audio/*`, `src/dsp/*`, `src/state.rs`. Don't edit them. If a
   change there is unavoidable, make it its own commit and log why in `docs/UPSTREAM.md`. Map
-  profiles onto upstream's `EqState` in `src/core/adapter.rs`.
+  profiles onto upstream's `EqState` in `src/core/adapter.rs`. When the frozen code lacks
+  something (for example, `devices.rs` keeps its property helpers private), add it under
+  `src/core/` instead.
 - The real-time IOProc never allocates, locks, logs, or calls Objective-C or Swift.
-- Rust owns `profiles.json`. Swift never writes it: Swift calls Core methods.
-- Every `CoreListener` callback arrives on a Rust thread. Hop to the MainActor before touching
-  SwiftUI state, and do no other work on the Rust thread.
+- Rust owns `profiles.json`. Swift never writes it: Swift calls Core methods. Core methods
+  only send a command to the control thread, or read published state.
+- Every `CoreListener` callback arrives on a Rust thread (the control thread). Hop to the
+  MainActor before touching SwiftUI state, and do no other work on the Rust thread.
 - Bundle ID `local.brad.eqbar`, kept distinct from upstream's `com.dylenq.eq`. Never run upstream
   EQ.app alongside EQ Bar: two process taps on one device interfere with each other.
 - Xcode: add Swift files by putting them in `app/EQBar/`, which is a folder-synchronised group.
@@ -39,10 +61,23 @@ measurements in `docs/PERF.md`.
   aggregate (an Audio MIDI Setup aggregate or a Multi-Output Device), its composition
   (sub-devices, main, clock, stacked) is copied into ours instead. `Engine::start` refuses to run
   if our aggregate's output streams differ from the output's, rather than muting the system.
+- `Engine::start` can block until something plays or the permission prompt is answered (the tap
+  auto-starts the aggregate). The control thread therefore starts engines on a one-shot thread,
+  tagged with a generation number so a late start nobody wants any more is dropped.
+- A running engine's IOProc keeps firing with nothing playing (about 0.8% CPU, docs/PERF.md).
+  Devices set to Off get no engine at all.
 
 ## Gotchas
 - Edit Info.plist files by hand or with sed: PlistBuddy rewrites the whole file's formatting.
 - objc2's debug message-send type check panics on `isEqual:` against Swift-backed NSStrings
   (BOOL encoding 'B' vs 'c'). Compare `description` text in tests instead.
 - The System Audio Recording permission is tied to the code signature. An ad hoc build changes
-  that signature on every build, so the permission has to be granted again each time.
+  that signature on every build, so the permission has to be granted again each time. From
+  Terminal, the permission belongs to the terminal app.
+- UniFFI 0.33: foreign traits are `#[uniffi::export(foreign)]` (`with_foreign` is deprecated).
+  The generated `eqcore.swift` imports the C module `eqcoreFFI`, so the modulemap is generated
+  with `--module-name eqcoreFFI`, as the default name `eqcore` doesn't match.
+- jiff 1.x names its zoned type `jiff::ZonedDateTime`, not `Zoned`.
+- Core Audio listener client data must be a thin pointer: the closure is boxed inside a
+  `Client` struct and deliberately leaked, because a notification may still be in flight when a
+  listener is removed.
