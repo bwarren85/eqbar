@@ -113,3 +113,17 @@ app will use:
   - Change the sample rate in Audio MIDI Setup: the log shows a rebuild.
   - `quit`: audio returns to normal.
 - Frozen files unchanged: `git diff --stat 4ebb925 -- src/audio src/dsp src/state.rs` is empty.
+
+## Checkpoint results (2026-12-20, MacBook Air Speakers)
+
+- build-core.sh produced libeqcore.a and the Swift bindings (which typecheck): pass
+- Typed `import` + `on`: muffled high shelf audible. `off`: audio back to normal at once: pass
+- Sample rate 48 → 44.1 → 48 kHz in Audio MIDI Setup: full tap/aggregate rebuild each time,
+  still audible afterwards: pass
+- `quit`: audio restored: pass
+- Switching to another device, and unplugging the active one: **not tested yet** (no second
+  device to hand). Carried to the start of Phase 2, or Phase 5's soak test at the latest.
+- Frozen files unchanged since 4ebb925: pass
+
+Noted for later: creating or removing our own private aggregate fires `DevicesChanged`, which
+re-reads the output and pushes the same parameters again. Harmless, but it could be filtered.
