@@ -164,3 +164,12 @@ pre-commit checks once the target builds.
 - **`.opacity()` on the MenuBarExtra label:** ignored. **`.foregroundStyle(.tertiary)`:** only
   changes the symbol's size. **A template `NSImage` with the alpha baked in:** dims properly.
 - **Decision:** keep MenuBarExtra. The `NSStatusItem` fallback isn't needed.
+
+## Checkpoint results (2026-12-20, MacBook built-in speakers)
+
+- PASS: no Dock icon, icon dimmed when Off; panel content (Built-in · 48 kHz, 1 band); switch
+  on (muffled, icon full strength, curve blue); switch off; Edit Bands… opens the editor and
+  closes the panel; Limiter toggles; Open at Login sets and clears; Quit restores audio.
+- NOT TESTED (no second device to hand): Not set up / Set Up EQ… on a new device, device
+  switching, unplugging the active device. Carried to Phase 3.
+- Idle with the panel closed: ≈0.02% of one core, 77 MB (docs/PERF.md).
