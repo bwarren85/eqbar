@@ -53,6 +53,14 @@ final class EditorModel {
         if device.configured != (profile != nil) { reload() }
     }
 
+    /// The output changed. If the editor was showing the old output, it moves to the new one,
+    /// so it never looks like the curve is playing when it isn't. A device picked in the sidebar
+    /// stays put, and so does a drag in progress.
+    func followOutput(from old: String?, to new: String?) {
+        guard let new, uid == old, !isGesturing else { return }
+        select(new)
+    }
+
     // MARK: Edits
 
     /// One undoable change. `name` is what the Edit menu shows after "Undo".

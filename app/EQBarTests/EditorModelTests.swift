@@ -172,3 +172,36 @@ struct ClipLampTests {
         #expect(ClipLamp.state(lastClip: nil, lastSignal: now.addingTimeInterval(-0.8), now: now) == .quiet)
     }
 }
+
+@MainActor
+struct FollowOutputTests {
+    let core = CoreModel()
+    let editor: EditorModel
+
+    init() {
+        editor = EditorModel(core: core)
+        core.apply(snapshot(active: "a2"))
+        core.setProfile(.flatEnabled, for: "a2")
+        editor.select("a2")
+    }
+
+    private func snapshot(active: String) -> Snapshot {
+        let devices = ["a2", "mac", "hdmi"].map {
+            DeviceInfo(uid: $0, name: $0, transport: "usb", connected: true, sampleRate: 48_000,
+                       configured: $0 == "a2", enabled: $0 == "a2")
+        }
+        return Snapshot(devices: devices, activeUid: active, status: .off, limiter: true, notice: nil)
+    }
+
+    @Test func movesWithTheOutput() {
+        editor.followOutput(from: "a2", to: "mac")
+        #expect(editor.uid == "mac")
+        #expect(editor.profile == nil, "the new output isn't set up")
+    }
+
+    @Test func aDevicePickedInTheSidebarStays() {
+        editor.select("hdmi")
+        editor.followOutput(from: "a2", to: "mac")
+        #expect(editor.uid == "hdmi")
+    }
+}

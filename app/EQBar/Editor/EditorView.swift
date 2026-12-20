@@ -32,6 +32,7 @@ struct EditorView: View {
         .onChange(of: core.editorRequest) { _, request in
             editor.select(request.uid ?? core.snapshot.activeUid)
         }
+        .onChange(of: core.snapshot.activeUid) { old, new in editor.followOutput(from: old, to: new) }
         .onChange(of: core.snapshot) { editor.sync() }
         .onDisappear {
             // The window is closed: hand the memory it freed back to the system now rather
