@@ -55,3 +55,17 @@ music app for the "playing" state.
 | CPU while playing (8 bands) | under 1% of one core | 0.8% (7 bands) |
 | Memory, idle, no windows | under 45 MB | 141 MB |
 | Binary size | (no target) | 14.4 MiB |
+
+## Phase 2: EQ Bar app, idle (2026-12-20)
+
+Debug build, panel closed, active device Off (so no engine), measured over 60 s after a
+10 s settle with cumulative `ps -o time`.
+
+| Measure | EQ Bar | Upstream baseline |
+| --- | --- | --- |
+| CPU | 0.01 s in 60 s (≈0.02% of one core) | 0.8% |
+| RSS | 77 MB | ≈141 MB |
+| Bundle (Debug) | 7.7 MB | 16 MB (Release, universal) |
+
+A device with EQ on still runs upstream's IOProc (about 0.8%, see the baseline). Release
+numbers come in Phase 5.
