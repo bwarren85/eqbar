@@ -1,34 +1,30 @@
 [package]
-name = "eq"
-version = "0.7.1"
+name = "eqbar"
+version = "0.1.0"
 edition = "2024"
-# egui and eframe need 1.95.
+# File::try_lock (single-instance lock) and edition 2024 features used by the upstream core.
 rust-version = "1.95"
-description = "System-wide parametric equalizer for macOS"
+description = "Per-device parametric EQ for the macOS menu bar (fork of macos-parametric-eq)"
 license = "GPL-3.0-only"
-repository = "https://github.com/dylenq/macos-parametric-eq"
-readme = "README.md"
-keywords = ["equalizer", "parametric-eq", "macos", "audio", "core-audio"]
-categories = ["multimedia::audio"]
+repository = "https://github.com/bwarren85/eqbar"
+publish = false
+
+[lib]
+name = "eqcore"
+crate-type = ["staticlib", "lib"]
+
+[[bin]]
+name = "eqbar-cli"
+path = "src/main.rs"
 
 [dependencies]
+# Used by the frozen upstream state.rs.
 dirs = "7.0.0"
-eframe = "0.36.2"
-muda = "0.21.2"
 objc2 = "0.6.5"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["NSApplication", "NSColor", "NSColorSpace", "NSResponder", "NSRunningApplication", "NSWorkspace", "objc2-core-foundation"] }
 objc2-core-audio = "0.3.2"
 objc2-core-audio-types = "0.3.2"
 objc2-core-foundation = "0.3.2"
 objc2-foundation = "0.3.2"
-objc2-service-management = "0.3.2"
-rfd = { version = "0.17.2", default-features = false }
 rtrb = "0.4.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.152"
-tray-icon = { version = "0.26.1", default-features = false }
-
-[dev-dependencies]
-# Renders the window offscreen for the screenshots in docs/ (src/ui/screenshots.rs).
-egui_kittest = { version = "0.36.2", features = ["wgpu"] }
-image = { version = "0.25", default-features = false, features = ["png"] }
