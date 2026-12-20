@@ -14,7 +14,7 @@ struct EQBarApp: App {
         .menuBarExtraStyle(.window)
 
         Window("Edit Bands", id: "editor") {
-            EditorView(model: delegate.model)
+            EditorView(core: delegate.model)
         }
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)

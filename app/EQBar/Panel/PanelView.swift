@@ -42,6 +42,7 @@ struct PanelView: View {
     /// Opens the editor in front and closes the panel. All three steps are needed: without
     /// dismiss() the panel stays open behind the window (Phase 2 spike).
     private func openEditor() {
+        model.requestEditor(for: model.snapshot.activeUid)
         openWindow(id: "editor")
         NSApp.activate()
         dismiss()

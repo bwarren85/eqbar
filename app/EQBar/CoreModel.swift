@@ -14,6 +14,11 @@ enum PanelState: Equatable {
     case curve(enabled: Bool)
 }
 
+struct EditorRequest: Equatable {
+    var uid: String?
+    var serial: Int
+}
+
 /// Receives snapshots from the Rust core. `stateChanged` runs on a Rust thread, so it only
 /// queues the snapshot for the main thread and returns. The main queue keeps them in order.
 final class SnapshotListener: CoreListener {
@@ -39,9 +44,16 @@ final class CoreModel {
     private(set) var curve: [Float] = []
     private(set) var startError: String?
 
+    /// Which device the editor should show. Changes each time the panel asks, even for the same
+    /// device, so an editor that is already open still follows.
+    private(set) var editorRequest = EditorRequest(uid: nil, serial: 0)
+
     static let curvePoints: UInt32 = 160
 
     @ObservationIgnored private var core: Core?
+    /// The last profile Swift sent for each device. The core applies changes on its own thread,
+    /// so reading back straight after a change could return the old profile.
+    @ObservationIgnored private var sentProfiles: [String: DeviceProfile] = [:]
 
     /// Starts the Rust core. Without calling this the model stays empty, as in tests.
     func start() {
@@ -93,7 +105,47 @@ final class CoreModel {
 
     func setActiveEnabled(_ enabled: Bool) {
         guard let uid = snapshot.activeUid else { return }
+        setEnabled(enabled, for: uid)
+    }
+
+    func setEnabled(_ enabled: Bool, for uid: String) {
+        sentProfiles[uid]?.enabled = enabled
         core?.setEnabled(uid: uid, enabled: enabled)
+    }
+
+    func device(_ uid: String) -> DeviceInfo? {
+        snapshot.devices.first { $0.uid == uid }
+    }
+
+    /// The device's profile as Swift last set it, or as the core has it. Nil if not set up.
+    func profile(for uid: String) -> DeviceProfile? {
+        sentProfiles[uid] ?? core?.profile(uid: uid)
+    }
+
+    /// The profile's response at `points` log-spaced frequencies, at the device's sample rate.
+    func response(_ profile: DeviceProfile, uid: String?, points: UInt32) -> [Float] {
+        guard let core else { return [] }
+        let deviceRate = uid.flatMap(device)?.sampleRate ?? 0
+        return core.responseDb(profile: profile, sampleRate: deviceRate > 0 ? deviceRate : 48_000, points: points)
+    }
+
+    func requestEditor(for uid: String?) {
+        editorRequest = EditorRequest(uid: uid, serial: editorRequest.serial + 1)
+    }
+
+    func copyProfile(from source: String, to target: String) {
+        if let profile = profile(for: source) { sentProfiles[target] = profile }
+        core?.copyProfile(from: source, to: target)
+        if target == snapshot.activeUid { refreshActiveProfile() }
+    }
+
+    func rename(_ uid: String, to name: String) {
+        core?.renameDevice(uid: uid, name: name)
+    }
+
+    func forget(_ uid: String) {
+        sentProfiles[uid] = nil
+        core?.forgetDevice(uid: uid)
     }
 
     /// Set Up EQ…: a flat profile with EQ on, for the current device.
@@ -103,6 +155,7 @@ final class CoreModel {
     }
 
     func setProfile(_ profile: DeviceProfile, for uid: String) {
+        sentProfiles[uid] = profile
         core?.setProfile(uid: uid, profile: profile)
         if uid == snapshot.activeUid {
             activeProfile = profile
@@ -130,18 +183,12 @@ final class CoreModel {
     // MARK: Private
 
     private func refreshActiveProfile() {
-        activeProfile = snapshot.activeUid.flatMap { core?.profile(uid: $0) }
+        activeProfile = snapshot.activeUid.flatMap(profile(for:))
         recomputeCurve()
     }
 
     private func recomputeCurve() {
-        guard let core, let profile = activeProfile else {
-            curve = []
-            return
-        }
-        let deviceRate = activeDevice?.sampleRate ?? 0
-        let rate = deviceRate > 0 ? deviceRate : 48_000
-        curve = core.responseDb(profile: profile, sampleRate: rate, points: Self.curvePoints)
+        curve = activeProfile.map { response($0, uid: snapshot.activeUid, points: Self.curvePoints) } ?? []
     }
 
     private static func describe(_ error: Error) -> String {
