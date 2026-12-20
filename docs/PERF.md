@@ -69,3 +69,10 @@ Debug build, panel closed, active device Off (so no engine), measured over 60 s 
 
 A device with EQ on still runs upstream's IOProc (about 0.8%, see the baseline). Release
 numbers come in Phase 5.
+
+## Phase 3: editor window (2026-12-20)
+
+EQ on, music playing, Debug build. RSS before opening the editor, then after each of three
+open-and-close cycles: 145.6, 145.8, 146.0, 146.1 MB. The window adds no lasting memory, as SwiftUI
+keeps the closed window's contents and reuses them. With EQ on and nothing playing it's ≈81 MB:
+most of the playing figure is the audio engine, as with upstream (≈141 MB playing).

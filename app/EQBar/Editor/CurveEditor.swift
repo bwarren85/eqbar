@@ -96,9 +96,20 @@ struct CurveEditor: View {
 
         context.clip(to: Path(plot))
         let enabled = editor.device?.enabled ?? false
+        // Each band is a light area between its curve and 0 dB. Outlines would pile up along
+        // the 0 dB line, where every band's curve sits away from its own frequency.
+        let zero = plot.minY + axes.y(0)
         for (index, points) in editor.bandCurves.enumerated() where !points.isEmpty {
-            let opacity = editor.selection == index ? 0.55 : 0.25
-            context.stroke(curvePath(points, plot: plot, axes: axes), with: .color(.accentColor.opacity(opacity)), lineWidth: 1)
+            let selected = editor.selection == index
+            let curve = curvePath(points, plot: plot, axes: axes)
+            var area = curve
+            area.addLine(to: CGPoint(x: plot.maxX, y: zero))
+            area.addLine(to: CGPoint(x: plot.minX, y: zero))
+            area.closeSubpath()
+            context.fill(area, with: .color(.accentColor.opacity(selected ? 0.22 : 0.1)))
+            if selected {
+                context.stroke(curve, with: .color(.accentColor.opacity(0.8)), lineWidth: 1)
+            }
         }
         context.stroke(curvePath(editor.curve, plot: plot, axes: axes),
                        with: enabled ? .style(.primary) : .style(.secondary),

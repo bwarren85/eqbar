@@ -1,3 +1,4 @@
+import Darwin
 import SwiftUI
 
 /// The Edit Bands window (docs/PLAN.md §3): devices on the left, the selected device's curve,
@@ -30,6 +31,11 @@ struct EditorView: View {
             editor.select(request.uid ?? core.snapshot.activeUid)
         }
         .onChange(of: core.snapshot) { editor.sync() }
+        .onDisappear {
+            // The window is closed: hand the memory it freed back to the system now rather
+            // than whenever the allocator gets round to it.
+            malloc_zone_pressure_relief(nil, 0)
+        }
     }
 }
 
@@ -76,8 +82,11 @@ private struct DeviceDetail: View {
                         set: { editor.core.setEnabled($0, for: device.uid) }
                     ))
                     .toggleStyle(.switch)
+                    .controlSize(.small)
                     .help(device.enabled ? "Turn EQ off for this device" : "Turn EQ on for this device")
                 }
+                // A switch is its own control: no glass bubble behind it.
+                .sharedBackgroundVisibility(.hidden)
             }
         }
     }

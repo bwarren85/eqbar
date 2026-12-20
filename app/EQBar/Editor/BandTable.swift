@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// The bands as a table. Selection is shared with the curve.
@@ -41,6 +42,7 @@ struct BandTable: View {
                 }
             }
             .width(min: 70, ideal: 85)
+            .alignment(.numeric)
             TableColumn("Gain") { row in
                 BandField(value: row.band.gain, label: "Band \(row.id + 1) gain",
                           format: Formatters.decibels, parse: ValueParser.gain, nudge: Nudge.gain) { value in
@@ -49,6 +51,7 @@ struct BandTable: View {
                 .disabled(!row.band.kind.hasGain)
             }
             .width(min: 64, ideal: 75)
+            .alignment(.numeric)
             TableColumn("Q") { row in
                 BandField(value: row.band.q, label: "Band \(row.id + 1) Q",
                           format: Formatters.q, parse: ValueParser.q, nudge: { value, up, _ in Nudge.q(value, up: up) }) { value in
@@ -56,6 +59,7 @@ struct BandTable: View {
                 }
             }
             .width(min: 48, ideal: 55)
+            .alignment(.numeric)
             TableColumn("") { row in
                 Button("Delete Band \(row.id + 1)", systemImage: "minus.circle") { editor.deleteBand(row.id) }
                     .labelStyle(.iconOnly)
@@ -92,6 +96,7 @@ struct BandField: View {
     let commit: (Float) -> Void
 
     @State private var text = ""
+    @State private var keyMonitor: Any?
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -101,16 +106,46 @@ struct BandField: View {
             .monospacedDigit()
             .focused($focused)
             .onSubmit(commitText)
-            .onChange(of: focused) { _, isFocused in if !isFocused { commitText() } }
-            .onAppear { text = format(value) }
-            .onChange(of: value) { _, newValue in text = format(newValue) }
-            .onKeyPress(keys: [.upArrow, .downArrow]) { press in
-                let next = nudge(parse(text) ?? value, press.key == .upArrow, press.modifiers.contains(.shift))
-                commit(next)
-                text = format(next)
-                return .handled
+            .onChange(of: focused) { _, isFocused in
+                if isFocused {
+                    installArrowKeys()
+                } else {
+                    removeArrowKeys()
+                    commitText()
+                }
             }
+            .onAppear { text = format(value) }
+            .onDisappear(perform: removeArrowKeys)
+            .onChange(of: value) { _, newValue in text = format(newValue) }
             .accessibilityLabel(label)
+    }
+
+    /// The text editor consumes ↑ and ↓ before SwiftUI's key handlers see them, so while this
+    /// field is being edited a local monitor takes them first.
+    private func installArrowKeys() {
+        guard keyMonitor == nil else { return }
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            let up: Bool
+            switch event.keyCode {
+            case 126: up = true
+            case 125: up = false
+            default: return event
+            }
+            let big = event.modifierFlags.contains(.shift)
+            MainActor.assumeIsolated { nudgeText(up: up, big: big) }
+            return nil
+        }
+    }
+
+    private func removeArrowKeys() {
+        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        keyMonitor = nil
+    }
+
+    private func nudgeText(up: Bool, big: Bool) {
+        let next = nudge(parse(text) ?? value, up, big)
+        commit(next)
+        text = format(next)
     }
 
     private func commitText() {
