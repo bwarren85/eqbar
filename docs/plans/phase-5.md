@@ -47,3 +47,16 @@ Goal (PLAN §4 Phase 5): survive the soak tests, settle the idle-CPU question wi
   - 20 rapid output switches.
 - **Carried-over device tests:** Copy EQ to, Forget, Set Up EQ… on a new device, switching devices.
 - **Then a week of daily use** with no dropouts or stuck mutes.
+
+## Progress (2026-12-20)
+
+- Idle: measured on the installed Release build (docs/PERF.md). Decision: no stop-after-silence.
+  Devices that aren't set up are already Off and get no engine.
+- Release build: personal team, hardened runtime, only the audio-input entitlement (no
+  get-task-allow). Installed with `scripts/install.sh`.
+- Soak, MacBook speakers, headless watcher: sleep and wake PASS; `sudo killall coreaudiod`
+  PASS (EQ back within seconds, no stuck mute). Closing the watcher's Terminal mid-run restored
+  normal audio. The logs were lost with the window; the results are by ear.
+- To do, at the monitor: unplugging the Audioengines mid-playback, 20 rapid output switches,
+  Bluetooth call mode; the leftover device tests (Copy EQ to, Forget, Set Up EQ… on a new
+  device, switching devices); then the week of daily use.

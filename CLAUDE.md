@@ -11,6 +11,12 @@ measurements in `docs/PERF.md`.
   Phase 2, also `xcodebuild -project "app/EQ Bar.xcodeproj" -scheme "EQ Bar" -derivedDataPath
   build/DerivedData test` (builds the app and runs the Swift tests). Always pass
   `-derivedDataPath build/DerivedData`: the default writes outside the repo.
+- `./scripts/install.sh` builds Release and installs `/Applications/EQ Bar.app`. The user runs
+  it: it writes outside the repo. Release signing uses only `app/EQBar.entitlements`
+  (audio input). `CODE_SIGN_INJECT_BASE_ENTITLEMENTS` is off for Release, so get-task-allow
+  stays out. Turning injection off without the file drops audio input too, which breaks capture.
+- For soak tests, `eqbar-cli --headless --watch | tee build/soak.log` keeps the log if the
+  window closes. It can't run while the app does (one instance, one tap per device).
 - Run the app in the foreground for a test:
   `"build/DerivedData/Build/Products/Debug/EQ Bar.app/Contents/MacOS/EQ Bar"`.
 - `./scripts/build-core.sh`: release `libeqcore.a` (arm64) + Swift bindings in
