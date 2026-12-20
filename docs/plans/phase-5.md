@@ -85,3 +85,13 @@ Goal (PLAN §4 Phase 5): survive the soak tests, settle the idle-CPU question wi
   on the last device picked with the right EQ state. PASS.
 - Connecting Bluetooth headphones: they appeared as a new device, became the output and showed
   as Not set up (no EQ). PASS. Call mode still to test.
+
+## Additions during the week
+
+- AutoEq export (`7474dc2`): Export AutoEq in the editor saves the bands and preamp as a
+  ParametricEQ.txt, or copies it to the clipboard. A `# EQ Bar: <device>` comment heads the
+  file (kept by choice; Equalizer APO skips comments). Tested: the export matches the editor.
+- Device symbols in the sidebar (`500721c`): each row leads with the panel's symbol for the
+  device, and the status dot moved to the trailing edge. AirPods get their model's symbol:
+  `airpods.pro.gen3` for AirPods Pro (Pro 2 shares the name), `airpods.max` for AirPods Max
+  (macOS 27 has no Max 2 symbol yet), `airpods.gen4` for plain AirPods. Checked by eye.
