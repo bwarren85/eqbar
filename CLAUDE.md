@@ -90,6 +90,10 @@ measurements in `docs/PERF.md`.
   `enabled`: editor edits take it from there, never from the working copy.
 - SwiftUI has no scroll-wheel modifier. The curve uses a local `NSEvent` monitor while it's on
   screen. `NSEvent` isn't Sendable: read the event outside `MainActor.assumeIsolated`.
+- Swift tests that use an `UndoManager` set `groupsByEvent = false`, so wrap every change in
+  `beginUndoGrouping()`/`endUndoGrouping()`. An undo registered outside a group raises an
+  Objective-C exception that wedges the main queue: every later main-actor test hangs with no
+  error. Run `xcodebuild … test` under `timeout 300` so a hang shows up as one.
 - `NSAudioCaptureUsageDescription` has no `INFOPLIST_KEY_` setting: it lives in
   `app/EQBar-Info.plist`, merged into the generated Info.plist.
 - Edit Info.plist files by hand or with sed: PlistBuddy rewrites the whole file's formatting.

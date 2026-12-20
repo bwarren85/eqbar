@@ -14,6 +14,8 @@ final class EditorModel {
     private(set) var curve: [Float] = []
     /// One curve per band, empty for a band that is off.
     private(set) var bandCurves: [[Float]] = []
+    /// After an import that left filters out, says so until the next change.
+    private(set) var importNote: String?
 
     @ObservationIgnored weak var undoManager: UndoManager?
     /// The profile before the gesture in progress (a drag, scroll or pinch), which becomes one
@@ -56,6 +58,7 @@ final class EditorModel {
     /// One undoable change. `name` is what the Edit menu shows after "Undo".
     func edit(_ name: String, _ change: (inout DeviceProfile) -> Void) {
         endGesture()
+        importNote = nil
         guard let before = profile else { return }
         var after = before
         change(&after)
@@ -91,6 +94,29 @@ final class EditorModel {
         }
     }
 
+    /// Replaces the bands and preamp with an AutoEq profile, as one undo step. EQ on/off is left
+    /// alone. Returns the parser's message if the text isn't an AutoEq profile.
+    func importAutoEq(_ text: String) -> String? {
+        let imported: ImportedProfile
+        do {
+            imported = try parseAutoeq(text: text)
+        } catch ImportError.Invalid(let message) {
+            return message
+        } catch {
+            return error.localizedDescription
+        }
+        edit("Import AutoEq") {
+            $0.bands = imported.profile.bands
+            $0.preampDb = imported.profile.preampDb
+        }
+        selection = nil
+        if imported.skipped > 0 {
+            let filters = imported.skipped == 1 ? "1 filter" : "\(imported.skipped) filters"
+            importNote = "\(filters) left out: a type EQ Bar doesn’t have, or more than 16 bands."
+        }
+        return nil
+    }
+
     func autoPreamp() {
         guard let profile else { return }
         let response = core.response(profile, uid: uid, points: 1024)
@@ -107,6 +133,7 @@ final class EditorModel {
     // MARK: Gestures: live changes, one undo step each.
 
     func gesture(_ name: String, _ change: (inout DeviceProfile) -> Void) {
+        importNote = nil
         guard var next = profile else { return }
         if gestureStart == nil { gestureStart = profile }
         change(&next)

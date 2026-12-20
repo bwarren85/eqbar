@@ -1,5 +1,7 @@
+import AppKit
 import Darwin
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The Edit Bands window (docs/PLAN.md §3): devices on the left, the selected device's curve,
 /// bands and preamp on the right.
@@ -51,6 +53,14 @@ private struct DeviceDetail: View {
                             .frame(minHeight: 220)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 12)
+                        if let note = editor.importNote {
+                            Label(note, systemImage: "info.circle")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 16)
+                                .padding(.bottom, 8)
+                        }
                         Divider()
                         BandTable(editor: editor)
                         Divider()
@@ -107,12 +117,20 @@ private struct DeviceDetail: View {
 
 private struct EditorFooter: View {
     let editor: EditorModel
+    @State private var choosingFile = false
+    @State private var importError: String?
 
     var body: some View {
         HStack(spacing: 12) {
             Button("Add Band", systemImage: "plus") { editor.addBand() }
                 .disabled(!editor.canAddBand)
                 .help(editor.canAddBand ? "Add a peak band at 1 kHz" : "16 bands is the most")
+            Menu("Import AutoEq") {
+                Button("From File…") { choosingFile = true }
+                Button("Paste from Clipboard", action: importClipboard)
+            }
+            .fixedSize()
+            .help("Replace the bands and preamp with an AutoEq ParametricEQ.txt profile")
             Spacer()
             Text("Preamp")
                 .foregroundStyle(.secondary)
@@ -128,5 +146,37 @@ private struct EditorFooter: View {
             Button("Auto") { editor.autoPreamp() }
                 .help("Lower the preamp by the curve’s highest boost, so it can’t clip")
         }
+        .fileImporter(isPresented: $choosingFile, allowedContentTypes: [.plainText]) { result in
+            switch result {
+            case .success(let url): importFile(url)
+            case .failure(let error): importError = error.localizedDescription
+            }
+        }
+        .alert("Couldn’t Import", isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(importError ?? "")
+        }
+    }
+
+    private func importClipboard() {
+        guard let text = NSPasteboard.general.string(forType: .string), !text.isEmpty else {
+            importError = "The clipboard has no text. Copy the contents of a ParametricEQ.txt file first."
+            return
+        }
+        importError = editor.importAutoEq(text)
+    }
+
+    /// Reads the file once; nothing about it is kept.
+    private func importFile(_ url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard size <= 1_000_000, let data = try? Data(contentsOf: url) else {
+            importError = "“\(url.lastPathComponent)” couldn’t be read, or is too large to be an AutoEq profile."
+            return
+        }
+        let text = String(decoding: data, as: UTF8.self)
+        importError = editor.importAutoEq(text)
     }
 }

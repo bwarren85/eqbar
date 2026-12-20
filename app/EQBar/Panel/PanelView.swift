@@ -82,6 +82,7 @@ private struct DeviceHeader: View {
             .toggleStyle(.switch)
             .labelsHidden()
             .disabled(!switchEnabled)
+            .help(model.activeDevice?.enabled == true ? "Turn EQ off for this device" : "Turn EQ on for this device")
             .accessibilityLabel("EQ for \(model.activeDevice?.name ?? "this device")")
         }
     }
@@ -160,7 +161,7 @@ private struct StateBlock: View {
             VStack(alignment: .leading, spacing: 6) {
                 MiniCurve(points: model.curve, enabled: enabled)
                     .frame(height: 84)
-                ProfileSummary(profile: model.activeProfile)
+                ProfileSummary(model: model, enabled: enabled)
             }
         }
     }
@@ -202,21 +203,26 @@ extension StateMessage where Actions == EmptyView {
 }
 
 private struct ProfileSummary: View {
-    let profile: DeviceProfile?
+    let model: CoreModel
+    let enabled: Bool
 
     var body: some View {
-        HStack {
+        HStack(spacing: 6) {
             Text("Preamp")
             Spacer()
             Text(summary)
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
+            // The lamp only means something while the engine processes audio.
+            if enabled && model.snapshot.status == .running {
+                ClipLampView(model: model)
+            }
         }
         .font(.caption)
     }
 
     private var summary: String {
-        guard let profile else { return "—" }
+        guard let profile = model.activeProfile else { return "—" }
         return "\(Formatters.decibels(profile.preampDb)) · \(Formatters.bands(profile.enabledBandCount))"
     }
 }

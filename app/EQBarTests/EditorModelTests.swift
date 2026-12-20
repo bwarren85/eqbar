@@ -81,3 +81,75 @@ struct EditorModelTests {
         #expect(core.profile(for: "a2")?.enabled == false)
     }
 }
+
+@MainActor
+struct ImportTests {
+    let core = CoreModel()
+    let undo = UndoManager()
+    let editor: EditorModel
+
+    init() {
+        let device = DeviceInfo(uid: "hp", name: "Headphones", transport: "usb", connected: true,
+                                sampleRate: 48_000, configured: true, enabled: false)
+        core.apply(Snapshot(devices: [device], activeUid: "hp", status: .off, limiter: true, notice: nil))
+        core.setProfile(DeviceProfile(enabled: false, preampDb: 0, bands: []), for: "hp")
+        undo.groupsByEvent = false
+        editor = EditorModel(core: core)
+        editor.undoManager = undo
+        editor.select("hp")
+    }
+
+    private let text = """
+        Preamp: -6.1 dB
+        Filter 1: ON LSC Fc 105 Hz Gain 4.5 dB Q 0.70
+        Filter 2: ON PK Fc 2800 Hz Gain -2.0 dB Q 1.40
+        Filter 3: ON BP Fc 1000 Hz Gain 1.0 dB Q 1.00
+        """
+
+    @Test func importReplacesBandsAndPreampAsOneStep() {
+        undo.beginUndoGrouping()
+        #expect(editor.importAutoEq(text) == nil)
+        undo.endUndoGrouping()
+        #expect(editor.profile?.preampDb == -6.1)
+        #expect(editor.profile?.bands.map(\.freq) == [105, 2800])
+        #expect(editor.profile?.enabled == false, "an import never turns EQ on")
+        #expect(editor.importNote?.hasPrefix("1 filter left out") == true)
+        #expect(undo.undoActionName == "Import AutoEq")
+
+        undo.undo()
+        #expect(editor.profile?.bands.isEmpty == true)
+        #expect(editor.profile?.preampDb == 0)
+    }
+
+    @Test func nonsenseIsRefusedAndChangesNothing() {
+        #expect(editor.importAutoEq("not a profile") != nil)
+        #expect(editor.profile?.bands.isEmpty == true)
+        #expect(!undo.canUndo)
+    }
+
+    @Test func theNoteGoesAwayOnTheNextEdit() {
+        // Every undo registration needs an open group: with groupsByEvent off, UndoManager
+        // raises an exception otherwise, which wedges the main queue for every later test.
+        undo.beginUndoGrouping()
+        _ = editor.importAutoEq(text)
+        editor.editBand(0, "Change Gain") { $0.gain = 1 }
+        undo.endUndoGrouping()
+        #expect(editor.importNote == nil)
+    }
+}
+
+struct ClipLampTests {
+    let now = Date(timeIntervalSinceReferenceDate: 1000)
+
+    @Test func states() {
+        #expect(ClipLamp.state(meters: Meters(input: 0, output: 0, clipped: false), lastClip: nil, now: now) == .quiet)
+        #expect(ClipLamp.state(meters: Meters(input: 0.3, output: 0.3, clipped: false), lastClip: nil, now: now) == .signal)
+        #expect(ClipLamp.state(meters: Meters(input: 1.2, output: 1.0, clipped: true), lastClip: nil, now: now) == .clipped)
+    }
+
+    @Test func aClipHoldsForTwoSeconds() {
+        let quiet = Meters(input: 0, output: 0, clipped: false)
+        #expect(ClipLamp.state(meters: quiet, lastClip: now.addingTimeInterval(-1.9), now: now) == .clipped)
+        #expect(ClipLamp.state(meters: quiet, lastClip: now.addingTimeInterval(-2.1), now: now) == .quiet)
+    }
+}

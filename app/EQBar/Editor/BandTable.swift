@@ -23,6 +23,7 @@ struct BandTable: View {
                     set: { on in editor.editBand(row.id, on ? "Turn Band On" : "Turn Band Off") { $0.enabled = on } }
                 ))
                 .labelsHidden()
+                .help("Turn this band on or off without deleting it")
             }
             .width(28)
             TableColumn("Type") { row in
@@ -33,6 +34,7 @@ struct BandTable: View {
                     ForEach(BandKind.allCases, id: \.self) { Text($0.label).tag($0) }
                 }
                 .labelsHidden()
+                .help("Filter type. Low and high pass have no gain.")
             }
             .width(min: 100, ideal: 115)
             TableColumn("Frequency") { row in
@@ -65,6 +67,7 @@ struct BandTable: View {
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
                     .foregroundStyle(.secondary)
+                    .help("Delete band \(row.id + 1)")
             }
             .width(22)
         }

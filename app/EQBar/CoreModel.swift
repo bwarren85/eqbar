@@ -129,6 +129,11 @@ final class CoreModel {
         return core.responseDb(profile: profile, sampleRate: deviceRate > 0 ? deviceRate : 48_000, points: points)
     }
 
+    /// Output peaks since the last call. Polled only while the panel's clip lamp is on screen.
+    func meters() -> Meters {
+        core?.meters() ?? Meters(input: 0, output: 0, clipped: false)
+    }
+
     func requestEditor(for uid: String?) {
         editorRequest = EditorRequest(uid: uid, serial: editorRequest.serial + 1)
     }
