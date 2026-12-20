@@ -83,3 +83,5 @@ Goal (PLAN §4 Phase 5): survive the soak tests, settle the idle-CPU question wi
 - Plugging the Audioengines back in mid-playback: EQ came back with the output. PASS.
 - 20 rapid output switches: audio played where it could during the switching, and it settled
   on the last device picked with the right EQ state. PASS.
+- Connecting Bluetooth headphones: they appeared as a new device, became the output and showed
+  as Not set up (no EQ). PASS. Call mode still to test.
