@@ -127,9 +127,9 @@ private struct StateBlock: View {
     var body: some View {
         switch model.panelState {
         case .unavailable(let message):
-            StateMessage(symbol: "exclamationmark.octagon", title: "EQ Bar Can’t Start", detail: message)
+            StateMessage(symbol: "exclamationmark.octagon", title: "EQ Bar can’t start", detail: message)
         case .noDevice:
-            StateMessage(symbol: "speaker.slash", title: "No Output Device", detail: nil)
+            StateMessage(symbol: "speaker.slash", title: "No output device", detail: nil)
         case .notSetUp:
             StateMessage(symbol: "slider.vertical.3", title: "No EQ for this device yet", detail: nil) {
                 Button("Set Up EQ…") {
@@ -138,7 +138,7 @@ private struct StateBlock: View {
                 }
             }
         case .cantEQ(let reason):
-            StateMessage(symbol: "nosign", title: "Can’t EQ This Output", detail: reason)
+            StateMessage(symbol: "nosign", title: "Can’t EQ this output", detail: reason)
         case .noAudioYet:
             StateMessage(
                 symbol: "waveform.slash",
@@ -152,7 +152,7 @@ private struct StateBlock: View {
                 }
             }
         case .failed(let message):
-            StateMessage(symbol: "exclamationmark.triangle", title: "EQ Stopped", detail: message) {
+            StateMessage(symbol: "exclamationmark.triangle", title: "EQ stopped", detail: message) {
                 Button("Retry") { model.retry() }
             }
         case .curve(let enabled):
@@ -244,7 +244,7 @@ private struct MenuRows: View {
                 _ = LoginItem.set(!openAtLogin)
                 openAtLogin = LoginItem.isEnabled
             } trailing: {
-                if openAtLogin { Image(systemName: "checkmark") }
+                if openAtLogin { Image(systemName: "checkmark").accessibilityLabel("On") }
             }
 
             Divider().padding(.horizontal, 8).padding(.vertical, 5)
@@ -264,7 +264,7 @@ private struct MenuRows: View {
 /// A full-width row that highlights on hover like a menu item.
 private struct MenuRow<Trailing: View>: View {
     let title: String
-    var disabled = false
+    let disabled: Bool
     let action: () -> Void
     @ViewBuilder var trailing: Trailing
     @State private var hovering = false

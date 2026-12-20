@@ -139,7 +139,8 @@ final class CoreModel {
             curve = []
             return
         }
-        let rate = activeDevice.map(\.sampleRate).flatMap { $0 > 0 ? $0 : nil } ?? 48_000
+        let deviceRate = activeDevice?.sampleRate ?? 0
+        let rate = deviceRate > 0 ? deviceRate : 48_000
         curve = core.responseDb(profile: profile, sampleRate: rate, points: Self.curvePoints)
     }
 

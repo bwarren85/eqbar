@@ -12,3 +12,6 @@ xcuserdata/
 
 # Xcode build output (xcodebuild -derivedDataPath build/DerivedData).
 /build/
+
+# LLVM profiling output left by Debug runs.
+*.profraw

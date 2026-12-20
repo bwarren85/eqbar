@@ -6,7 +6,7 @@ struct MiniCurve: View {
     let enabled: Bool
 
     private static let labels: [(Double, String)] = [(20, "20"), (100, "100"), (1000, "1k"), (10_000, "10k"), (20_000, "20k")]
-    private static let labelHeight: CGFloat = 12
+    private static let labelHeight: CGFloat = 14
 
     var body: some View {
         Canvas { context, size in
@@ -16,10 +16,10 @@ struct MiniCurve: View {
 
             for (freq, _) in Self.labels.dropFirst().dropLast() {
                 let x = Self.x(freq, in: plot)
-                context.stroke(Path { $0.move(to: CGPoint(x: x, y: 0)); $0.addLine(to: CGPoint(x: x, y: plot.maxY)) },
+                context.stroke(Self.line(from: CGPoint(x: x, y: 0), to: CGPoint(x: x, y: plot.maxY)),
                                with: .style(.quaternary), lineWidth: 0.5)
             }
-            context.stroke(Path { $0.move(to: CGPoint(x: 0, y: plot.midY)); $0.addLine(to: CGPoint(x: plot.maxX, y: plot.midY)) },
+            context.stroke(Self.line(from: CGPoint(x: 0, y: plot.midY), to: CGPoint(x: plot.maxX, y: plot.midY)),
                            with: .style(.tertiary), lineWidth: 0.5)
 
             if points.count > 1 {
@@ -27,23 +27,33 @@ struct MiniCurve: View {
                 let curve = Path { path in
                     for (index, db) in points.enumerated() {
                         let point = CGPoint(x: CGFloat(index) * step, y: y(db))
-                        index == 0 ? path.move(to: point) : path.addLine(to: point)
+                        if index == 0 {
+                            path.move(to: point)
+                        } else {
+                            path.addLine(to: point)
+                        }
                     }
                 }
-                context.stroke(curve, with: enabled ? .style(.tint) : .style(.secondary),
+                context.stroke(curve, with: enabled ? .style(.tint) : .style(.tertiary),
                                style: StrokeStyle(lineWidth: 1.75, lineCap: .round, lineJoin: .round))
             }
 
             for (freq, label) in Self.labels {
                 let x = min(max(Self.x(freq, in: plot), 8), plot.maxX - 8)
-                context.draw(Text(label).font(.system(size: 9)).foregroundStyle(.secondary),
+                context.draw(Text(label).font(.caption2).foregroundStyle(.secondary),
                              at: CGPoint(x: x, y: size.height - Self.labelHeight / 2))
             }
         }
-        .opacity(enabled ? 1 : 0.55)
         .accessibilityElement()
         .accessibilityLabel("EQ curve")
         .accessibilityValue(enabled ? "On" : "Off")
+    }
+
+    private static func line(from start: CGPoint, to end: CGPoint) -> Path {
+        Path { path in
+            path.move(to: start)
+            path.addLine(to: end)
+        }
     }
 
     private static func x(_ freq: Double, in plot: CGRect) -> CGFloat {

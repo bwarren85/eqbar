@@ -28,6 +28,7 @@ enum Formatters {
     /// The device header's second line: "USB · 48 kHz", or just the transport while the rate
     /// is unknown.
     static func deviceDetail(transport: String, sampleRate: Double) -> String {
-        sampleRate > 0 ? "\(Transport.label(transport)) · \(Self.sampleRate(sampleRate))" : Transport.label(transport)
+        let label = Transport.label(transport)
+        return sampleRate > 0 ? "\(label) · \(Self.sampleRate(sampleRate))" : label
     }
 }

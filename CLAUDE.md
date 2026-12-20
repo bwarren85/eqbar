@@ -8,7 +8,11 @@ measurements in `docs/PERF.md`.
 
 ## Commands
 - Before every commit: `cargo clippy --all-targets -- -D warnings` and `cargo test`. From
-  Phase 2, also `xcodebuild -project "app/EQ Bar.xcodeproj" -scheme "EQ Bar" build`.
+  Phase 2, also `xcodebuild -project "app/EQ Bar.xcodeproj" -scheme "EQ Bar" -derivedDataPath
+  build/DerivedData test` (builds the app and runs the Swift tests). Always pass
+  `-derivedDataPath build/DerivedData`: the default writes outside the repo.
+- Run the app in the foreground for a test:
+  `"build/DerivedData/Build/Products/Debug/EQ Bar.app/Contents/MacOS/EQ Bar"`.
 - `./scripts/build-core.sh`: release `libeqcore.a` (arm64) + Swift bindings in
   `app/EQBar/Generated/` (gitignored). Xcode's Run Script phase calls it.
 - `eqbar-cli --status` (read-only report). `eqbar-cli --headless --watch` runs the Core
@@ -34,6 +38,12 @@ measurements in `docs/PERF.md`.
   - `autoeq`, `lock`, `status`.
 - `src/ffi.rs`: the UniFFI `Core` object and the `CoreListener` foreign trait.
 - `src/main.rs`: `eqbar-cli`. `src/bin/uniffi-bindgen-swift.rs`: the bindings generator.
+- `app/EQ Bar.xcodeproj`: Xcode 27's text `project.xcproj` format. Check edits with
+  `xcrun xcprojformatter --update "app/EQ Bar.xcodeproj"`. A script phase is `"kind": "script"`.
+  Target settings live in `app/EQBar.xcconfig` and `app/EQBarTests.xcconfig`.
+- `app/EQBar/`: `EQBarApp` (scenes, AppDelegate owning the model, MenuBarIcon), `CoreModel`
+  (snapshots in, Core calls out), `Panel/`, `Editor/`, `Shared/`. `app/EQBarTests/`: Swift
+  Testing. The tests run inside the app, which skips starting the core under XCTest.
 
 ## Rules
 - Frozen upstream core: `src/audio/*`, `src/dsp/*`, `src/state.rs`. Don't edit them. If a
@@ -68,6 +78,14 @@ measurements in `docs/PERF.md`.
   Devices set to Off get no engine at all.
 
 ## Gotchas
+- The Swift targets use `SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated`. Main-actor-by-default
+  makes the generated bindings main-actor code, yet Rust calls them on its own thread. Mark UI
+  types `@MainActor` explicitly.
+- MenuBarExtra (`.window`) closes from code with `@Environment(\.dismiss)`. Opening the editor
+  needs `openWindow` + `NSApp.activate()` + `dismiss()`. The menu bar ignores SwiftUI opacity on
+  the label, so the dimmed icon is a template `NSImage` with the alpha baked in.
+- `NSAudioCaptureUsageDescription` has no `INFOPLIST_KEY_` setting: it lives in
+  `app/EQBar-Info.plist`, merged into the generated Info.plist.
 - Edit Info.plist files by hand or with sed: PlistBuddy rewrites the whole file's formatting.
 - objc2's debug message-send type check panics on `isEqual:` against Swift-backed NSStrings
   (BOOL encoding 'B' vs 'c'). Compare `description` text in tests instead.
