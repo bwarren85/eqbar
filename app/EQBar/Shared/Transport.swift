@@ -22,7 +22,11 @@ enum Transport {
 
     static func symbol(_ transport: String, deviceName: String) -> String {
         let name = deviceName.lowercased()
-        if name.contains("airpods") { return "airpods" }
+        if name.contains("airpods max") { return "airpods.max" }
+        // Pro 2 and Pro 3 share the name; the Pro 3 symbol (macOS 27) is the one owned here.
+        if name.contains("airpods pro") { return "airpods.pro.gen3" }
+        // Plain "airpods" draws the first, wired-looking generation.
+        if name.contains("airpods") { return "airpods.gen4" }
         if name.contains("headphone") || name.contains("buds") { return "headphones" }
         switch transport {
         case "builtin": return "laptopcomputer"

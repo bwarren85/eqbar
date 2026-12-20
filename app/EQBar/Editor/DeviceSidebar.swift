@@ -64,16 +64,23 @@ private struct DeviceRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Circle()
-                .fill(dotFill)
-                .strokeBorder(device.connected ? .clear : .secondary, lineWidth: 1)
-                .frame(width: 7, height: 7)
+            // The same symbol the panel shows, leading the row as sidebar icons do.
+            Image(systemName: Transport.symbol(device.transport, deviceName: device.name))
+                .font(.system(size: 15))
+                .foregroundStyle(device.connected ? .primary : .tertiary)
+                .frame(width: 22)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(device.name).lineLimit(1)
                 Text(state)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            Spacer(minLength: 4)
+            Circle()
+                .fill(dotFill)
+                .strokeBorder(device.connected ? .clear : .secondary, lineWidth: 1)
+                .frame(width: 7, height: 7)
         }
         .accessibilityElement(children: .combine)
         .accessibilityValue(connection)

@@ -30,7 +30,9 @@ struct FormattersTests {
     }
 
     @Test func transportSymbols() {
-        #expect(Transport.symbol("bluetooth", deviceName: "Brad’s AirPods Pro") == "airpods")
+        #expect(Transport.symbol("bluetooth", deviceName: "Brad’s AirPods Pro") == "airpods.pro.gen3")
+        #expect(Transport.symbol("bluetooth", deviceName: "AirPods Max") == "airpods.max")
+        #expect(Transport.symbol("bluetooth", deviceName: "Sam’s AirPods") == "airpods.gen4")
         #expect(Transport.symbol("usb", deviceName: "Audioengine A2+") == "hifispeaker.fill")
         #expect(Transport.symbol("builtin", deviceName: "MacBook Air Speakers") == "laptopcomputer")
         #expect(Transport.label("something-new") == "Other")
