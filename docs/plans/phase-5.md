@@ -1,0 +1,49 @@
+# Phase 5 plan: hardening, performance, install
+
+Status: approved 2026-12-20.
+
+Goal (PLAN §4 Phase 5): survive the soak tests, settle the idle-CPU question with numbers, and install a signed Release build in /Applications with Open at Login.
+
+## 1. Idle investigation (me, measured first)
+- Measure the Release app's CPU over 60 s in three states:
+  - EQ on, nothing playing;
+  - EQ on, playing;
+  - EQ off.
+- Use cumulative `ps -o time` plus wakeups from `top`.
+- Upstream fired its IOProc at idle (≈0.8%). If ours does too, I'll write up the numbers and the trade-off: stopping the engine after N seconds of silence saves that CPU, but the first sound after a pause would be unequalized until the engine restarts (≈100–300 ms, measured).
+- You decide whether to build it. If yes, it goes in `reconcile`/`control` as a tested decision, with no frozen-file changes.
+
+## 2. Hardening (code)
+- Run the existing hardware tests (`cargo test -- --ignored`) and the headless watcher through each soak step, reading its log for wrong decisions.
+- Likely fixes, made only if a soak step shows them needed:
+  - debounce rapid output switches;
+  - make sure a coreaudiod restart rebuilds rather than wedges;
+  - handle a rate change on a Bluetooth device switching into call mode.
+- Each fix comes with a reconcile table test.
+- Check that a failed or wedged engine never leaves the system muted: Quit, crash or kill all restore audio.
+
+## 3. Release build and install
+- Build the Release configuration with `xcodebuild -configuration Release` into `build/` and check the signature: personal team, hardened runtime, the audio-input entitlement, arm64 only.
+- New `scripts/install.sh`:
+  - builds Release;
+  - quits a running EQ Bar;
+  - copies the app to `/Applications/EQ Bar.app` with `ditto`;
+  - opens it.
+- Writing to /Applications is outside this folder, so you run the script yourself (or tell me to). It never touches launch agents.
+- Open at Login gets turned on from the installed app's panel, so the login item points at /Applications and not at the Debug build. I'll tell you to untick the Debug one first.
+- An app icon from the existing `scripts/make-icon.sh`, if it suits (Finder and Login Items show it). I'll show you before committing.
+
+## 4. Docs
+- PERF.md gets the Release numbers: binary and bundle size, RSS idle and playing, CPU in the three states, wakeups.
+- README gets install instructions. CLAUDE.md gets anything the soak teaches.
+- Code-simplifier over any new code.
+
+## Checkpoint
+- **You run the soak list:**
+  - sleep and wake;
+  - Bluetooth headphones going into call mode;
+  - unplugging the active device mid-playback;
+  - `sudo killall coreaudiod`;
+  - 20 rapid output switches.
+- **Carried-over device tests:** Copy EQ to, Forget, Set Up EQ… on a new device, switching devices.
+- **Then a week of daily use** with no dropouts or stuck mutes.
