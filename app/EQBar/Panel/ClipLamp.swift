@@ -7,24 +7,30 @@ enum ClipLamp: Equatable {
     case clipped
 
     /// A clip keeps the lamp red this long, so a single overload is still seen.
-    static let hold: TimeInterval = 2
+    static let clipHold: TimeInterval = 2
+    /// Signal keeps the lamp green this long. The engine's peaks arrive in bursts (often one
+    /// 0.25 s read in three has any), so a lamp that only looked at the latest read would
+    /// flicker and read as grey.
+    static let signalHold: TimeInterval = 0.75
     /// About −60 dBFS: below this the output counts as quiet.
     static let signalFloor: Float = 0.001
 
-    static func state(meters: Meters, lastClip: Date?, now: Date) -> ClipLamp {
-        if meters.clipped { return .clipped }
-        if let lastClip, now.timeIntervalSince(lastClip) < hold { return .clipped }
-        return meters.output >= signalFloor ? .signal : .quiet
+    /// `lastClip` and `lastSignal` are when a read last showed a clip or any signal.
+    static func state(lastClip: Date?, lastSignal: Date?, now: Date) -> ClipLamp {
+        if let lastClip, now.timeIntervalSince(lastClip) < clipHold { return .clipped }
+        if let lastSignal, now.timeIntervalSince(lastSignal) < signalHold { return .signal }
+        return .quiet
     }
 }
 
-/// The panel's clip lamp. It polls the core's meters at 4 Hz, and only while it's on screen:
-/// the timeline stops when the panel closes.
+/// The panel's clip lamp. It polls the core's meters at 4 Hz, and only while the panel's window
+/// is on screen: the timeline is removed when the panel closes.
 struct ClipLampView: View {
     let model: CoreModel
     @State private var onScreen = false
     @State private var lamp = ClipLamp.quiet
     @State private var lastClip: Date?
+    @State private var lastSignal: Date?
 
     var body: some View {
         Group {
@@ -36,8 +42,9 @@ struct ClipLampView: View {
                 dot
             }
         }
-        .onAppear { onScreen = true }
-        .onDisappear { onScreen = false }
+        .background(WindowVisibility { visible in
+            if onScreen != visible { onScreen = visible }
+        })
         .help("Clip indicator: green with signal, red when the output clips")
         .accessibilityElement()
         .accessibilityLabel("Clip indicator")
@@ -69,6 +76,7 @@ struct ClipLampView: View {
     private func tick(_ now: Date) {
         let meters = model.meters()
         if meters.clipped { lastClip = now }
-        lamp = ClipLamp.state(meters: meters, lastClip: lastClip, now: now)
+        if meters.output >= ClipLamp.signalFloor { lastSignal = now }
+        lamp = ClipLamp.state(lastClip: lastClip, lastSignal: lastSignal, now: now)
     }
 }

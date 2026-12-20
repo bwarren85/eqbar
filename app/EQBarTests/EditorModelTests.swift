@@ -142,14 +142,20 @@ struct ClipLampTests {
     let now = Date(timeIntervalSinceReferenceDate: 1000)
 
     @Test func states() {
-        #expect(ClipLamp.state(meters: Meters(input: 0, output: 0, clipped: false), lastClip: nil, now: now) == .quiet)
-        #expect(ClipLamp.state(meters: Meters(input: 0.3, output: 0.3, clipped: false), lastClip: nil, now: now) == .signal)
-        #expect(ClipLamp.state(meters: Meters(input: 1.2, output: 1.0, clipped: true), lastClip: nil, now: now) == .clipped)
+        #expect(ClipLamp.state(lastClip: nil, lastSignal: nil, now: now) == .quiet)
+        #expect(ClipLamp.state(lastClip: nil, lastSignal: now, now: now) == .signal)
+        #expect(ClipLamp.state(lastClip: now, lastSignal: now, now: now) == .clipped)
     }
 
     @Test func aClipHoldsForTwoSeconds() {
-        let quiet = Meters(input: 0, output: 0, clipped: false)
-        #expect(ClipLamp.state(meters: quiet, lastClip: now.addingTimeInterval(-1.9), now: now) == .clipped)
-        #expect(ClipLamp.state(meters: quiet, lastClip: now.addingTimeInterval(-2.1), now: now) == .quiet)
+        #expect(ClipLamp.state(lastClip: now.addingTimeInterval(-1.9), lastSignal: nil, now: now) == .clipped)
+        #expect(ClipLamp.state(lastClip: now.addingTimeInterval(-2.1), lastSignal: nil, now: now) == .quiet)
+    }
+
+    /// Bursty reads (signal, nothing, nothing) stay green.
+    @Test func signalBridgesEmptyReads() {
+        let lastSignal = now.addingTimeInterval(-0.5)
+        #expect(ClipLamp.state(lastClip: nil, lastSignal: lastSignal, now: now) == .signal)
+        #expect(ClipLamp.state(lastClip: nil, lastSignal: now.addingTimeInterval(-0.8), now: now) == .quiet)
     }
 }
