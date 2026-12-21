@@ -15,6 +15,9 @@ measurements in `docs/PERF.md`.
   it: it writes outside the repo. Release signing uses only `app/EQBar.entitlements`
   (audio input). `CODE_SIGN_INJECT_BASE_ENTITLEMENTS` is off for Release, so get-task-allow
   stays out. Turning injection off without the file drops audio input too, which breaks capture.
+- `./scripts/make-dmg.sh` makes `build/EQ-Bar-<version>-<build>.dmg` for the user's own Macs
+  (app, Applications link, LICENSE, Source.txt). Not notarized: the signing certificate is
+  Apple Development, which also carries the user's email, so it isn't for other people.
 - For soak tests, `eqbar-cli --headless --watch | tee build/soak.log` keeps the log if the
   window closes. It can't run while the app does (one instance, one tap per device).
 - Run the app in the foreground for a test:

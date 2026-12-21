@@ -38,6 +38,11 @@ copy first. Signing uses the team in `app/EQ Bar.xcodeproj`. Change it to your o
 in Xcode (Signing & Capabilities). The first time EQ turns on, macOS asks for System Audio
 Recording. Turn on **Open at Login** from the menu bar panel.
 
+For another Mac of your own, `./scripts/make-dmg.sh` makes `build/EQ-Bar-<version>-<build>.dmg`:
+the app, an Applications shortcut to drag it onto, and the licence. The app isn't notarized, so
+the first time it opens on that Mac, macOS blocks it: go to System Settings → Privacy & Security
+and click **Open Anyway**.
+
 To uninstall, quit EQ Bar, turn off Open at Login first, and move the app to the Bin. Profiles
 live in `~/Library/Application Support/local.brad.eqbar/`.
 
