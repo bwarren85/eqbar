@@ -10,6 +10,10 @@ app="build/DerivedData/Build/Products/Release/EQ Bar.app"
 dest="/Applications/EQ Bar.app"
 staging="/Applications/.EQ Bar.app.installing"
 
+# On a fresh clone the Swift bindings don't exist yet, and Xcode lists its sources before the
+# Run Script phase can generate them. Generate them first.
+./scripts/build-core.sh
+
 echo "Building EQ Bar (Release)…"
 xcodebuild -project "app/EQ Bar.xcodeproj" -scheme "EQ Bar" -configuration Release \
     -derivedDataPath build/DerivedData -quiet build
