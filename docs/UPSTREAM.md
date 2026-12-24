@@ -6,7 +6,7 @@ EQ Bar is a fork of [dylenq/macos-parametric-eq](https://github.com/dylenq/macos
 
 - Base commit: `4ebb9258a207783bc1ee3faab4d8f0f6c52c7cfd` (`4ebb925`), "docs: release steps include the guide pages' footer version".
 - That commit is tag `v0.7.1` (`c8acb06`) plus one docs-only commit, which touched only `CLAUDE.md` and `README.md`. The engine and DSP code are the same as v0.7.1.
-- Last synced: `4ebb925` (2026-12-20)
+- Last synced: `2fa6987` (2026-12-24, v0.7.3). No frozen file changed. The v0.7.3 importer fixes (decimal commas, touching units, grouped thousands) were ported by hand into `src/core/autoeq.rs`; the v0.7.2 license notices were skipped.
 
 ## Frozen files
 
