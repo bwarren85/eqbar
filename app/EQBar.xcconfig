@@ -2,12 +2,17 @@
 // project-level settings in project.xcproj, so target settings belong here, not in the project.
 
 PRODUCT_BUNDLE_IDENTIFIER = local.brad.eqbar
+// Debug builds get their own ID and name, so macOS never files a Debug copy's menu bar entry or
+// audio-capture permission under the installed app. Profiles and the instance lock are shared:
+// their folder is named in src/core/store.rs, not taken from the bundle ID.
+PRODUCT_BUNDLE_IDENTIFIER[config=Debug] = local.brad.eqbar.debug
 MACOSX_DEPLOYMENT_TARGET = 27.3
 ARCHS = arm64
 
 // Menu bar only: no Dock icon.
 INFOPLIST_KEY_LSUIElement = YES
 INFOPLIST_KEY_CFBundleDisplayName = EQ Bar
+INFOPLIST_KEY_CFBundleDisplayName[config=Debug] = EQ Bar Debug
 // NSAudioCaptureUsageDescription has no INFOPLIST_KEY_ setting, so it comes from this file,
 // merged into the generated Info.plist. It sits outside EQBar/ so it isn't copied as a resource.
 INFOPLIST_FILE = EQBar-Info.plist

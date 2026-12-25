@@ -68,7 +68,9 @@ measurements in `docs/PERF.md`.
   only send a command to the control thread, or read published state.
 - Every `CoreListener` callback arrives on a Rust thread (the control thread). Hop to the
   MainActor before touching SwiftUI state, and do no other work on the Rust thread.
-- Bundle ID `local.brad.eqbar`, kept distinct from upstream's `com.dylenq.eq`. Never run upstream
+- Bundle ID `local.brad.eqbar`, kept distinct from upstream's `com.dylenq.eq`. Debug builds are
+  `local.brad.eqbar.debug`, shown as "EQ Bar Debug" (set in `app/EQBar.xcconfig`), so a Debug copy
+  or test host never takes over the installed app's menu bar entry. Never run upstream
   EQ.app alongside EQ Bar: two process taps on one device interfere with each other.
 - Xcode: add Swift files by putting them in `app/EQBar/`, which is a folder-synchronised group.
   Keep `project.pbxproj` edits minimal and prefer the `.xcconfig`. Show any pbxproj diff
